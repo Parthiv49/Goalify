@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:goalify/screens/dashboard_screen.dart';
+import 'package:goalify/screens/splash_screen.dart';
 
 void main() {
   runApp(MyApp());
@@ -16,7 +16,8 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: DashboardScreen(),
+      theme: ThemeData(fontFamily: "Poppins", useMaterial3: true),
+      home: SplashScreen(),
     );
   }
 }
