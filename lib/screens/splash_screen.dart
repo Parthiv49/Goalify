@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:goalify/screens/dashboard_screen.dart';
 import 'package:goalify/screens/login_screen.dart';
+import 'package:goalify/screens/mainnavigation_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -23,12 +24,12 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 
-  void openDashboard() {
+  void openMainNavigation() {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (context) {
-          return DashboardScreen();
+          return MainNavigationScreen();
         },
       ),
     );
@@ -36,11 +37,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   void initState() {
-    Future.delayed(Duration(seconds: 3), () {
+    Future.delayed(Duration(seconds: 1), () {
       if (user == 1) {
         openLogin();
       } else {
-        openDashboard();
+        openMainNavigation();
       }
     });
 

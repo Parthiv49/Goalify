@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:goalify/screens/dashboard_screen.dart';
+import 'package:goalify/screens/mainnavigation_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -35,12 +36,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () {
-                      Future.delayed(Duration(seconds: 5), () {
+                      Future.delayed(Duration(seconds: 2), () {
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(
                             builder: (context) {
-                              return DashboardScreen();
+                              return MainNavigationScreen();
                             },
                           ),
                           (route) {

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:goalify/screens/profile_screen.dart';
+import 'package:goalify/screens/statistics_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -95,27 +97,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           },
           child: Icon(Icons.add),
         ),
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        onTap: (value) {
-          if (value == 0) {
-            // Statistics
-          } else if (value == 1) {
-            // Dashboard
-          } else if (value == 2) {
-            // Profile
-          }
-        },
-        currentIndex: 1,
-        items: [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.bar_chart),
-            label: "Statistics",
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Dashboard"),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
-        ],
       ),
     );
   }
