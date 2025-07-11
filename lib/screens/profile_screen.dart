@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:goalify/screens/upgradeBottomSheet.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -11,12 +12,103 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Profile")),
-      body: Column(children: [
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        title: const Text("Profile", style: TextStyle(color: Colors.white)),
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          TextButton(
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.black,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                builder: (context) => const UpgradeFullSheet(),
+              );
+            },
+            child: const Text(
+              "Upgrade",
+              style: TextStyle(
+                color: Colors.amberAccent,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+        ],
 
+      ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Profile Image
+              Center(
+                child: Column(
+                  children: [
+                    const CircleAvatar(
+                      radius: 40,
+                      backgroundColor: Colors.white24,
+                      child: Icon(Icons.person, color: Colors.black, size: 40),
+                    ),
+                    const SizedBox(height: 20),
+                    
+                    // User Info
+                    const Text("Name",
+                        style: TextStyle(color: Colors.black, fontSize: 18)),
+                    const Text("email@example.com",
+                        style: TextStyle(color: Colors.black)),
+                    const Text("Free / Premium",
+                        style: TextStyle(color: Colors.black)),
+                    const SizedBox(height: 30),
+                  ],
+                ),
+              ),
 
+              // My Goals box
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.black),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text("My Goals",
+                    style: TextStyle(color: Colors.black, fontSize: 16)),
+              ),
+              const SizedBox(height: 30),
 
-      ],),
+              // Menu Items
+              _menuItem("Completed Goals"),
+              _menuItem("Active Goals"),
+              _menuItem("About"),
+              _menuItem("Customer Support"),
+              _menuItem("Settings"),
+              const SizedBox(height: 20),
+
+              // Logout
+              const Text("Log Out",
+                  style: TextStyle(color: Colors.redAccent, fontSize: 16)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _menuItem(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Text(title,
+          style: const TextStyle(color: Colors.black, fontSize: 16)),
     );
   }
 }

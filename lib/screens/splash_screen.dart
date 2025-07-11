@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:goalify/screens/dashboard_screen.dart';
 import 'package:goalify/screens/login_screen.dart';
 import 'package:goalify/screens/mainnavigation_screen.dart';
 

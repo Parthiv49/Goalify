@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:goalify/screens/profile_screen.dart';
-import 'package:goalify/screens/statistics_screen.dart';
+import 'package:goalify/screens/upgradeBottomSheet.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -41,14 +40,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        // leading: Icon(Icons.abc, size: 30),
+        backgroundColor: Colors.black,
+        elevation: 0,
         title: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Row(
-            children: [
-              Icon(Icons.abc, size: 30),
+            children: const [
+              Icon(Icons.emoji_events_outlined, size: 30, color: Colors.amberAccent),
               SizedBox(width: 8),
-              Text("Goalify"),
+              Text(
+                "Goalify",
+                style: TextStyle(
+                  fontSize: 20,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
         ),
@@ -57,15 +64,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: const EdgeInsets.all(12),
             child: InkWell(
               onTap: () {
-                // Navigate to Payroll
-                showDialog(
+                // Open full-screen bottom sheet for upgrade
+                showModalBottomSheet(
                   context: context,
-                  builder: (context) {
-                    return AlertDialog(title: Text("Navigate to Payroll"));
-                  },
+                  isScrollControlled: true,
+                  backgroundColor: Colors.black,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                  ),
+                  builder: (context) => const UpgradeFullSheet(),
                 );
               },
-              child: Text("Get Premium"),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.amberAccent,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  "Get Premium",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
             ),
           ),
         ],
