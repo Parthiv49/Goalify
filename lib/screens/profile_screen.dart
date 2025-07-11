@@ -11,8 +11,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Welcome")),
-      body: Center(child: Text("Parv")),
+      appBar: AppBar(title: Text("Profile")),
+      body: Column(children: [
+
+
+
+      ],),
     );
   }
 }
