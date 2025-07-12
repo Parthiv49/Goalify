@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "121139407357",
+    "project_id": "ai-based-goal-tracker-flutter",
+    "storage_bucket": "ai-based-goal-tracker-flutter.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:121139407357:android:492b12e96d5847a92d5194",
+        "android_client_info": {
+          "package_name": "com.arcadewave.goalify"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "121139407357-fv47dc22lrgseo883h0rutrjgfku5nna.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAEnHIBSJA1-7izs8Sm0Jv0hxODfSMIbVw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "121139407357-fv47dc22lrgseo883h0rutrjgfku5nna.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "121139407357-im9078cuu96svnrej6175i99htd5t0fq.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.arcadewave.goalify"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
