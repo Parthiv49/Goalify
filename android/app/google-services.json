@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "121139407357-mtau7tiojqugjo1lqqjqs1j4e0ljt3ru.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.arcadewave.goalify",
+            "certificate_hash": "ab571236fec0d8efa72544bea45a2d153c887476"
+          }
+        },
+        {
           "client_id": "121139407357-fv47dc22lrgseo883h0rutrjgfku5nna.apps.googleusercontent.com",
           "client_type": 3
         }

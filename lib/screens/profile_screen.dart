@@ -1,5 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:goalify/screens/login_screen.dart';
 import 'package:goalify/screens/upgradeBottomSheet.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -42,7 +45,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(width: 10),
         ],
-
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -60,14 +62,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Icon(Icons.person, color: Colors.black, size: 40),
                     ),
                     const SizedBox(height: 20),
-                    
+
                     // User Info
-                    const Text("Name",
-                        style: TextStyle(color: Colors.black, fontSize: 18)),
-                    const Text("email@example.com",
-                        style: TextStyle(color: Colors.black)),
-                    const Text("Free / Premium",
-                        style: TextStyle(color: Colors.black)),
+                    const Text(
+                      "Name",
+                      style: TextStyle(color: Colors.black, fontSize: 18),
+                    ),
+                    const Text(
+                      "email@example.com",
+                      style: TextStyle(color: Colors.black),
+                    ),
+                    const Text(
+                      "Free / Premium",
+                      style: TextStyle(color: Colors.black),
+                    ),
                     const SizedBox(height: 30),
                   ],
                 ),
@@ -81,8 +89,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   border: Border.all(color: Colors.black),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text("My Goals",
-                    style: TextStyle(color: Colors.black, fontSize: 16)),
+                child: const Text(
+                  "My Goals",
+                  style: TextStyle(color: Colors.black, fontSize: 16),
+                ),
               ),
               const SizedBox(height: 30),
 
@@ -95,8 +105,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 20),
 
               // Logout
-              const Text("Log Out",
-                  style: TextStyle(color: Colors.redAccent, fontSize: 16)),
+              GestureDetector(
+                onTap: () async {
+                  // Sign out from Firebase
+                  await FirebaseAuth.instance.signOut();
+                  await GoogleSignIn().disconnect();
+                  // Sign out from Google
+                  await GoogleSignIn().signOut();
+
+                  // Navigate to login screen
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const LoginScreen(),
+                    ),
+                    (route) => false,
+                  );
+                },
+                child: const Text(
+                  "Log Out",
+                  style: TextStyle(
+                    color: Colors.redAccent,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -107,8 +141,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _menuItem(String title) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Text(title,
-          style: const TextStyle(color: Colors.black, fontSize: 16)),
+      child: Text(
+        title,
+        style: const TextStyle(color: Colors.black, fontSize: 16),
+      ),
     );
   }
 }

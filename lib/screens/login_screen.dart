@@ -11,27 +11,30 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  Future<void> signInWithGoogle() async {
-    // Trigger the authentication flow
-    final GoogleSignInAccount? googleUser = await GoogleSignIn.instance
-        .authenticate();
+  Future<UserCredential> signInWithGoogle() async {
+    final GoogleSignIn _googleSignIn = GoogleSignIn(
+      scopes: ['email'],
+      serverClientId: '112628657790548661351', // replace this
+    );
 
-    // Obtain the auth details from the request
-    final GoogleSignInAuthentication googleAuth = googleUser!.authentication;
+    final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
 
-    // Create a new credential
+    if (googleUser == null) {
+      throw FirebaseAuthException(
+        code: 'ERROR_ABORTED_BY_USER',
+        message: 'Sign in aborted by user',
+      );
+    }
+
+    final GoogleSignInAuthentication googleAuth =
+        await googleUser.authentication;
+
     final credential = GoogleAuthProvider.credential(
+      accessToken: googleAuth.accessToken,
       idToken: googleAuth.idToken,
     );
 
-    UserCredential user = await FirebaseAuth.instance.signInWithCredential(
-      credential,
-    );
-
-    // print(user.user!.email);
-
-    // Once signed in, return the UserCredential
-    // return await FirebaseAuth.instance.signInWithCredential(credential);
+    return await FirebaseAuth.instance.signInWithCredential(credential);
   }
 
   @override
@@ -60,20 +63,31 @@ class _LoginScreenState extends State<LoginScreen> {
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () async {
-                      signInWithGoogle();
-                      // Future.delayed(Duration(seconds: 2), () {
-                      //   Navigator.pushAndRemoveUntil(
-                      //     context,
-                      //     MaterialPageRoute(
-                      //       builder: (context) {
-                      //         return MainNavigationScreen();
-                      //       },
-                      //     ),
-                      //     (route) {
-                      //       return false;
-                      //     },
-                      //   );
-                      // });
+                      try {
+                        final credential = await signInWithGoogle();
+                        if (credential.user != null) {
+                          // Successful sign-in
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => MainNavigationScreen(),
+                            ),
+                            (route) => false,
+                          );
+                        } else {
+                          // Handle case where user is null (optional)
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text("Sign-in failed. Try again."),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        // Handle error during sign-in
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text("Error: ${e.toString()}")),
+                        );
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       foregroundColor: Colors.white,
