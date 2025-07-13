@@ -12,8 +12,19 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  User? _user;
+
+  @override
+  void initState() {
+    super.initState();
+    _user = FirebaseAuth.instance.currentUser;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final displayName = _user?.displayName ?? 'Guest';
+    final email = _user?.email ?? 'No email';
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -52,7 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Profile Image
+              // Profile Image & Info
               Center(
                 child: Column(
                   children: [
@@ -62,15 +73,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Icon(Icons.person, color: Colors.black, size: 40),
                     ),
                     const SizedBox(height: 20),
-
-                    // User Info
-                    const Text(
-                      "Name",
-                      style: TextStyle(color: Colors.black, fontSize: 18),
+                    Text(
+                      displayName,
+                      style: const TextStyle(color: Colors.black, fontSize: 18),
                     ),
-                    const Text(
-                      "email@example.com",
-                      style: TextStyle(color: Colors.black),
+                    Text(
+                      email,
+                      style: const TextStyle(color: Colors.black),
                     ),
                     const Text(
                       "Free / Premium",
@@ -107,13 +116,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               // Logout
               GestureDetector(
                 onTap: () async {
-                  // Sign out from Firebase
                   await FirebaseAuth.instance.signOut();
                   await GoogleSignIn().disconnect();
-                  // Sign out from Google
                   await GoogleSignIn().signOut();
 
-                  // Navigate to login screen
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(
