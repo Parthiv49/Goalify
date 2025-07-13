@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:goalify/screens/login_screen.dart';
+import 'package:goalify/screens/settings_screen.dart';
 import 'package:goalify/screens/upgradeBottomSheet.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -17,13 +18,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _user = FirebaseAuth.instance.currentUser;
+    _loadUser();
+  }
+
+  void _loadUser() {
+    final user = FirebaseAuth.instance.currentUser;
+    setState(() {
+      _user = user;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final displayName = _user?.displayName ?? 'Guest';
     final email = _user?.email ?? 'No email';
+
+    print("User: $_user");
+    print("Name: $displayName");
+    print("Email: $email");
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -106,11 +118,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 30),
 
               // Menu Items
-              _menuItem("Completed Goals"),
-              _menuItem("Active Goals"),
-              _menuItem("About"),
-              _menuItem("Customer Support"),
-              _menuItem("Settings"),
+              _menuItem(context, "Completed Goals"),
+              _menuItem(context, "Active Goals"),
+              _menuItem(context, "About"),
+              _menuItem(context, "Customer Support"),
+              _menuItem(context, "Settings"),
               const SizedBox(height: 20),
 
               // Logout
@@ -125,7 +137,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     MaterialPageRoute(
                       builder: (context) => const LoginScreen(),
                     ),
-                    (route) => false,
+                        (route) => false,
                   );
                 },
                 child: const Text(
@@ -144,12 +156,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _menuItem(String title) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Text(
-        title,
-        style: const TextStyle(color: Colors.black, fontSize: 16),
+  Widget _menuItem(BuildContext context, String title) {
+    return GestureDetector(
+      onTap: () {
+        if (title == "Settings") {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const SettingsScreen()),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("$title tapped")),
+          );
+        }
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Text(
+          title,
+          style: const TextStyle(color: Colors.black, fontSize: 16),
+        ),
       ),
     );
   }
