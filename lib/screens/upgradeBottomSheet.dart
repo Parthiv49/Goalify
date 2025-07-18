@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:goalify/models/premium_plan.dart'; // Import the new model
+import 'package:goalify/services/firebase_service.dart';
 
 class UpgradeFullSheet extends StatefulWidget {
   const UpgradeFullSheet({super.key});
@@ -8,7 +10,59 @@ class UpgradeFullSheet extends StatefulWidget {
 }
 
 class _UpgradeFullSheetState extends State<UpgradeFullSheet> {
-  String selectedPlan = '1 Month';
+  // A list of available plans using our new model.
+  final List<PremiumPlan> _plans = const [
+    PremiumPlan(id: '1_month', title: '1 Month', price: '₹199', durationInDays: 30),
+    PremiumPlan(id: '6_months', title: '6 Months', price: '₹499', durationInDays: 180),
+    PremiumPlan(id: '1_year', title: '1 Year', price: '₹899', durationInDays: 365),
+  ];
+
+  // The currently selected plan, initialized to the first in the list.
+  late PremiumPlan _selectedPlan;
+  bool _isProcessing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedPlan = _plans.first;
+  }
+
+  /// Handles the purchase logic.
+  Future<void> _handlePurchase() async {
+    setState(() => _isProcessing = true);
+
+    try {
+      // Simulate network delay for a payment process.
+      await Future.delayed(const Duration(seconds: 2));
+
+      // Delegate the database update to the service.
+      final firebaseService = FirebaseService();
+      await firebaseService.upgradeToPremium(_selectedPlan);
+
+      if (mounted) {
+        Navigator.pop(context); // Close the bottom sheet on success.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Success! You are now a Premium member."),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("An error occurred: ${e.toString()}"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,74 +82,45 @@ class _UpgradeFullSheetState extends State<UpgradeFullSheet> {
             controller: scrollController,
             children: [
               const Center(
-                child: Text(
-                  "Upgrade to Premium",
-                  style: TextStyle(
-                    color: Colors.amberAccent,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                child: Text("Upgrade to Premium", style: TextStyle(color: Colors.amberAccent, fontSize: 24, fontWeight: FontWeight.bold)),
               ),
               const SizedBox(height: 20),
-
-              //  Benefits of Premium
-              const Text(
-                "Why Go Premium?",
-                style: TextStyle(color: Colors.white, fontSize: 18),
-              ),
+              const Text("Why Go Premium?", style: TextStyle(color: Colors.white, fontSize: 18)),
               const SizedBox(height: 12),
               _benefit("✔ Unlimited Goal Creation"),
               _benefit("✔ In-depth Progress Analytics"),
               _benefit("✔ No Ads, No Distractions"),
               _benefit("✔ Priority Customer Support"),
               const SizedBox(height: 30),
-
-              //  Choose Plan Title
-              const Text(
-                "Choose a Plan:",
-                style: TextStyle(color: Colors.white, fontSize: 18),
-              ),
+              const Text("Choose a Plan:", style: TextStyle(color: Colors.white, fontSize: 18)),
               const SizedBox(height: 15),
 
-              //  Plans
-              _buildPlanOption("1 Month", "₹199"),
-              _buildPlanOption("6 Months", "₹499"),
-              _buildPlanOption("1 Year", "₹899"),
+              // Build plan options dynamically from the list.
+              ..._plans.map((plan) => _buildPlanOption(plan)),
+
               const SizedBox(height: 30),
 
-              //  Upgrade Button
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.amberAccent,
-                  foregroundColor: Colors.black,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text("Upgraded to Premium – $selectedPlan"),
-                      backgroundColor: Colors.green,
+              // Show a loading indicator or the upgrade button.
+              _isProcessing
+                  ? const Center(child: CircularProgressIndicator())
+                  : ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.amberAccent,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: _handlePurchase,
+                      child: Text("Upgrade for ${_selectedPlan.price}"),
                     ),
-                  );
-                },
-                child: Text("Upgrade for ${_getPrice(selectedPlan)}"),
-              ),
               const SizedBox(height: 15),
 
-              //  Cancel Button
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text("Not now",
-                      style: TextStyle(color: Colors.white60)),
+                  child: const Text("Not now", style: TextStyle(color: Colors.white60)),
                 ),
-              )
+              ),
             ],
           ),
         );
@@ -103,24 +128,20 @@ class _UpgradeFullSheetState extends State<UpgradeFullSheet> {
     );
   }
 
-  //  Benefit Widget
   Widget _benefit(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Text(
-        text,
-        style: const TextStyle(color: Colors.white70, fontSize: 16),
-      ),
+      child: Text(text, style: const TextStyle(color: Colors.white70, fontSize: 16)),
     );
   }
 
-  //  Plan Option Widget
-  Widget _buildPlanOption(String title, String price) {
-    bool isSelected = selectedPlan == title;
+  // Updated widget to use the PremiumPlan model.
+  Widget _buildPlanOption(PremiumPlan plan) {
+    bool isSelected = _selectedPlan.id == plan.id;
     return GestureDetector(
       onTap: () {
         setState(() {
-          selectedPlan = title;
+          _selectedPlan = plan;
         });
       },
       child: Container(
@@ -129,35 +150,16 @@ class _UpgradeFullSheetState extends State<UpgradeFullSheet> {
         decoration: BoxDecoration(
           color: isSelected ? Colors.amber.withOpacity(0.2) : Colors.white12,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-              color: isSelected ? Colors.amber : Colors.transparent, width: 2),
+          border: Border.all(color: isSelected ? Colors.amber : Colors.transparent, width: 2),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(title,
-                style: const TextStyle(color: Colors.white, fontSize: 16)),
-            Text(price,
-                style: const TextStyle(
-                    color: Colors.amberAccent,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold)),
+            Text(plan.title, style: const TextStyle(color: Colors.white, fontSize: 16)),
+            Text(plan.price, style: const TextStyle(color: Colors.amberAccent, fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
       ),
     );
-  }
-
-  String _getPrice(String plan) {
-    switch (plan) {
-      case "1 Month":
-        return "₹199";
-      case "6 Months":
-        return "₹499";
-      case "1 Year":
-        return "₹899";
-      default:
-        return "";
-    }
   }
 }

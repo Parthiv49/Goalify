@@ -1,9 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:goalify/screens/mainnavigation_screen.dart';
-import 'package:goalify/screens/splash_screen.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:goalify/services/firebase_service.dart'; // Import the service
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -13,54 +10,45 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  Future<UserCredential> signInWithGoogle() async {
-    final GoogleSignIn _googleSignIn = GoogleSignIn(
-      scopes: ['email'],
-      serverClientId: '112628657790548661351', // replace this
-    );
+  // Get an instance of the service.
+  final FirebaseService _firebaseService = FirebaseService();
+  bool _isSigningIn = false;
 
-    final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+  /// Handles the sign-in button press.
+  Future<void> _handleSignIn() async {
+    // Show a loading indicator and prevent multiple clicks.
+    setState(() => _isSigningIn = true);
 
-    if (googleUser == null) {
-      throw FirebaseAuthException(
-        code: 'ERROR_ABORTED_BY_USER',
-        message: 'Sign in aborted by user',
-      );
-    }
+    try {
+      // Call the single, clean sign-in method from the service.
+      final user = await _firebaseService.signInWithGoogle();
 
-    final GoogleSignInAuthentication googleAuth =
-        await googleUser.authentication;
-
-    final credential = GoogleAuthProvider.credential(
-      accessToken: googleAuth.accessToken,
-      idToken: googleAuth.idToken,
-    );
-
-    return await FirebaseAuth.instance.signInWithCredential(credential);
-  }
-
-  Future<void> saveUserData(UserCredential credential) async {
-    final user = credential.user;
-    if (user != null) {
-      var db = FirebaseFirestore.instance;
-
-      Map<String, dynamic> userData = {
-        'uid': user.uid.toString(),
-        'displayName': user.displayName,
-        'email': user.email,
-        'isPremium': false,
-        'displayPicture': user.photoURL,
-        'premiumStartDate': null,
-        'premiumEndDate': null,
-      };
-
-      try {
-        await db
-            .collection('users')
-            .doc(user.uid.toString())
-            .set(userData, SetOptions(merge: true));
-      } catch (e) {
-        print("Error saving user data: $e");
+      if (user != null && mounted) {
+        // If sign-in is successful, navigate to the main app screen.
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const MainNavigationScreen()),
+          (route) => false,
+        );
+      } else {
+        // If user is null, it means sign-in was cancelled or failed.
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Sign-in was cancelled. Please try again.")),
+          );
+        }
+      }
+    } catch (e) {
+      // Handle any unexpected errors.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("An error occurred: ${e.toString()}")),
+        );
+      }
+    } finally {
+      // ALWAYS ensure the loading state is turned off.
+      if (mounted) {
+        setState(() => _isSigningIn = false);
       }
     }
   }
@@ -68,72 +56,46 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24.0),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(),
-            Column(
-              children: [
-                Container(
-                  height: 150,
-                  width: 150,
-                  color: Colors.blueGrey[100],
-                  child: Center(child: Text("LOGO")),
-                ),
-                SizedBox(height: 20),
-                Text("Welcome", style: TextStyle(fontSize: 32)),
-              ],
+            const Spacer(),
+            const Icon(Icons.emoji_events, color: Colors.amberAccent, size: 100),
+            const SizedBox(height: 20),
+            const Text(
+              "Welcome to Goalify",
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      try {
-                        final credential = await signInWithGoogle();
-                        if (credential.user != null) {
-                          // await saveUserData(credential);
-
-                          // Successful sign-in
-                          Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const SplashScreen(),
-                            ),
-                            (route) => false,
-                          );
-                        } else {
-                          // Handle case where user is null (optional)
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text("Sign-in failed. Try again."),
-                            ),
-                          );
-                        }
-                      } catch (e) {
-                        // Handle error during sign-in
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text("Error: ${e.toString()}")),
-                        );
-                      }
-                    },
+            const SizedBox(height: 10),
+            const Text(
+              "Set, track, and achieve your goals with the power of AI.",
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, color: Colors.black54),
+            ),
+            const Spacer(),
+            
+            // Show a loading indicator OR the sign-in button.
+            _isSigningIn
+                ? const Center(child: CircularProgressIndicator())
+                : ElevatedButton.icon(
+                    onPressed: _handleSignIn,
+                    icon: const Icon(Icons.g_mobiledata, size: 30),
+                    label: const Text("Continue with Google", style: TextStyle(fontSize: 16)),
                     style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
                       backgroundColor: Colors.deepPurple,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.g_mobiledata, size: 48),
-                        Text("Continue with Google"),
-                      ],
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+            const SizedBox(height: 20),
           ],
         ),
       ),

@@ -1,10 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:goalify/providers/user_provider.dart';
 import 'package:goalify/screens/login_screen.dart';
 import 'package:goalify/screens/mainnavigation_screen.dart';
-import 'package:provider/provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -14,22 +11,35 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  void checkUserStatus() async {
-    await Future.delayed(const Duration(seconds: 2)); // Splash delay (optional)
+  @override
+  void initState() {
+    super.initState();
+    // Start the navigation process when the screen is first built.
+    _navigateUser();
+  }
+
+  /// This method handles the core logic of the splash screen.
+  void _navigateUser() async {
+    // A delay to show the splash screen for a set amount of time.
+    await Future.delayed(const Duration(seconds: 3));
+
+    // After the delay, check the current authentication state.
     User? user = FirebaseAuth.instance.currentUser;
 
+    // IMPORTANT: Check if the widget is still in the tree before navigating.
+    // This prevents errors if the user navigates away while the future is delayed.
+    if (!mounted) return;
+
+    // Navigate based on whether a user is logged in.
     if (user == null) {
-      // Not signed in → go to Login
+      // Not signed in -> go to LoginScreen
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const LoginScreen()),
       );
     } else {
-      await saveUserData();
-
-      Provider.of<UserProvider>(context, listen: false).getData();
-
-      // Signed in → go to Dashboard
+      // Signed in -> go to MainNavigationScreen
+      // The UserProvider will handle loading data automatically in the background.
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const MainNavigationScreen()),
@@ -37,50 +47,31 @@ class _SplashScreenState extends State<SplashScreen> {
     }
   }
 
-  Future<void> saveUserData() async {
-    User? user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      var db = FirebaseFirestore.instance;
-
-      Map<String, dynamic> userData = {
-        'uid': user.uid.toString(),
-        'displayName': user.displayName,
-        'email': user.email,
-        'isPremium': false,
-        'displayPicture': user.photoURL,
-        'premiumStartDate': null,
-        'premiumEndDate': null,
-      };
-
-      try {
-        await db
-            .collection('users')
-            .doc(user.uid.toString())
-            .set(userData, SetOptions(merge: true));
-      } catch (e) {
-        print("Error saving user data: $e");
-      }
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    checkUserStatus();
-  }
-
   @override
   Widget build(BuildContext context) {
+    // A more visually appealing and branded splash screen UI.
     return Scaffold(
-      body: Container(
-        height: double.infinity,
-        width: double.infinity,
-        color: Colors.blueGrey[400],
-        child: const Center(
-          child: Text(
-            "Welcome...",
-            style: TextStyle(fontSize: 24, color: Colors.white),
-          ),
+      backgroundColor: Colors.black,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.emoji_events, color: Colors.amberAccent, size: 80),
+            const SizedBox(height: 20),
+            const Text(
+              "Goalify",
+              style: TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              "Your AI-Powered Goal Companion",
+              style: TextStyle(fontSize: 16, color: Colors.white70),
+            ),
+          ],
         ),
       ),
     );

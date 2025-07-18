@@ -1,87 +1,31 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:goalify/providers/user_provider.dart';
 import 'package:goalify/screens/login_screen.dart';
 import 'package:goalify/screens/settings_screen.dart';
 import 'package:goalify/screens/upgradeBottomSheet.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:goalify/services/firebase_service.dart';
 import 'package:provider/provider.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  var editProfileFormKey = GlobalKey<FormState>();
-  TextEditingController _displayNameController = TextEditingController();
-
-  var db = FirebaseFirestore.instance;
-
-  void UpdateData() {
-    Map<String, dynamic> data = {'displayName': _displayNameController.text};
-
-    db
-        .collection('users')
-        .doc(Provider.of<UserProvider>(context, listen: false).userId)
-        .update(data);
-
-    Provider.of<UserProvider>(context, listen: false).getData();
-    _displayNameController.clear();
-    Navigator.pop(context);
-  }
-
-  Widget editProfileSheet() {
-    return Column(
-      children: [
-        const Text(
-          "Edit Profile",
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-        ),
-        SizedBox(height: 20),
-        Form(
-          key: editProfileFormKey,
-          child: Column(
-            children: [
-              TextFormField(
-                controller: _displayNameController,
-                decoration: InputDecoration(
-                  icon: Icon(Icons.person),
-                  labelText: "Display Name",
-                  hintText: Provider.of<UserProvider>(
-                    context,
-                    listen: false,
-                  ).userName,
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return "Please enter your display name";
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: 20),
-        ElevatedButton(
-          onPressed: () {
-            if (editProfileFormKey.currentState!.validate()) {
-              UpdateData();
-            }
-          },
-          child: const Text("Save Changes"),
-        ),
-      ],
-    );
+  // Helper method to handle logout, delegated to the service.
+  Future<void> _handleLogout(BuildContext context) async {
+    final firebaseService = FirebaseService();
+    await firebaseService.logout();
+    if (context.mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        (route) => false,
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    var userProvider = Provider.of<UserProvider>(context);
+    // We only need the provider for the conditional logic in the AppBar.
+    // listen: false is efficient here as the main UI is rebuilt by the Consumer.
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -89,175 +33,150 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: Colors.black,
         title: const Text("Profile", style: TextStyle(color: Colors.white)),
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
-          TextButton(
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.black,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                builder: (context) => const UpgradeFullSheet(),
-              );
-            },
-            child: const Text(
-              "Upgrade",
-              style: TextStyle(
-                color: Colors.amberAccent,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
+          // **CONDITION**: Only show this button if the user is NOT premium.
+          if (!userProvider.isPremium)
+            TextButton(
+              onPressed: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.black,
+                  shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+                  builder: (context) => const UpgradeFullSheet(),
+                );
+              },
+              child: const Text("Upgrade",
+                  style: TextStyle(
+                      color: Colors.amberAccent,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14)),
             ),
-          ),
           const SizedBox(width: 10),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Profile Image & Info
-              Center(
-                child: Column(
-                  children: [
-                    CircleAvatar(
-                      radius: 50,
-                      backgroundColor: Colors.white24,
-                      backgroundImage: NetworkImage(userProvider.userPhotoUrl),
-                    ),
-                    const SizedBox(height: 20),
-                    InkWell(
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.black),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          userProvider.userName,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 18,
-                          ),
-                        ),
-                      ),
-                      onTap: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.white,
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(20),
-                            ),
-                          ),
-                          builder: (context) {
-                            return Padding(
-                              padding: MediaQuery.of(context).viewInsets,
-                              child: Container(
-                                height: 250,
-                                padding: EdgeInsets.all(20),
-                                child: editProfileSheet(),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
-                    Text(
-                      userProvider.userEmail,
-                      style: const TextStyle(color: Colors.black),
-                    ),
-                    const Text(
-                      "Free / Premium",
-                      style: TextStyle(color: Colors.black),
-                    ),
-                    const SizedBox(height: 30),
-                  ],
-                ),
-              ),
-
-              // My Goals box
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.black),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  "My Goals",
-                  style: TextStyle(color: Colors.black, fontSize: 16),
-                ),
-              ),
-              const SizedBox(height: 30),
-
-              // Menu Items
-              _menuItem(context, "Completed Goals"),
-              _menuItem(context, "Active Goals"),
-              _menuItem(context, "About"),
-              _menuItem(context, "Customer Support"),
-              _menuItem(context, "Settings"),
-              const SizedBox(height: 20),
-
-              // Logout
-              GestureDetector(
-                onTap: () async {
-                  await FirebaseAuth.instance.signOut();
-                  await GoogleSignIn().disconnect();
-                  await GoogleSignIn().signOut();
-
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LoginScreen(),
-                    ),
-                    (route) => false,
-                  );
-                },
-                child: const Text(
-                  "Log Out",
-                  style: TextStyle(
-                    color: Colors.redAccent,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+      // Use a Consumer to rebuild the UI whenever user data from the provider changes.
+      body: Consumer<UserProvider>(
+        builder: (context, provider, child) {
+          final photoURL = provider.photoURL;
+          final isPremium = provider.isPremium;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20.0),
+            child: Center(
+              child: Column(
+                children: [
+                  // --- Profile Header ---
+                  CircleAvatar(
+                    radius: 50,
+                    backgroundColor: Colors.grey.shade300,
+                    backgroundImage:
+                        photoURL != null ? NetworkImage(photoURL) : null,
+                    child: photoURL == null
+                        ? const Icon(Icons.person, size: 50, color: Colors.white)
+                        : null,
                   ),
-                ),
+                  const SizedBox(height: 20),
+                  Text(provider.userName ?? "Guest User",
+                      style:
+                          const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Text(provider.userEmail ?? "No email",
+                      style: const TextStyle(fontSize: 16, color: Colors.grey)),
+                  const SizedBox(height: 10),
+                  Chip(
+                    label: Text(isPremium ? 'Premium Member' : 'Free Member'),
+                    backgroundColor:
+                        isPremium ? Colors.amberAccent : Colors.grey[200],
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  const SizedBox(height: 40),
+
+                  // --- Restored Menu Items ---
+                  _MenuItem(
+                    title: "Settings",
+                    icon: Icons.settings_outlined,
+                    onTap: () {
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => const SettingsScreen()));
+                    },
+                  ),
+                  _MenuItem(
+                    title: "Completed Goals",
+                    icon: Icons.check_circle_outline,
+                    onTap: () {
+                      // TODO: Implement navigation to Completed Goals screen.
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("Navigate to Completed Goals")));
+                    },
+                  ),
+                  _MenuItem(
+                    title: "Customer Support",
+                    icon: Icons.support_agent_outlined,
+                    onTap: () {
+                      // TODO: Implement navigation or action for support.
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("Navigate to Customer Support")));
+                    },
+                  ),
+                  _MenuItem(
+                    title: "About Goalify",
+                    icon: Icons.info_outline,
+                    onTap: () {
+                      // TODO: Implement 'About' dialog or screen.
+                       ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("Show About Page")));
+                    },
+                  ),
+                  const SizedBox(height: 20),
+
+                  // --- Logout Button ---
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.logout, color: Colors.white),
+                    label: const Text("Log Out", style: TextStyle(color: Colors.white)),
+                    onPressed: () => _handleLogout(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.redAccent,
+                      minimumSize: const Size(double.infinity, 50),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
+}
 
-  Widget _menuItem(BuildContext context, String title) {
-    return GestureDetector(
-      onTap: () {
-        if (title == "Settings") {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const SettingsScreen()),
-          );
-        } else {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text("$title tapped")));
-        }
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Text(
-          title,
-          style: const TextStyle(color: Colors.black, fontSize: 16),
-        ),
+/// A reusable widget for creating consistent menu items.
+class _MenuItem extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _MenuItem({
+    required this.title,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 2,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: ListTile(
+        leading: Icon(icon, color: Colors.deepPurple),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+        onTap: onTap,
       ),
     );
   }
