@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:goalify/providers/user_provider.dart';
 import 'package:goalify/screens/upgradeBottomSheet.dart';
+import 'package:provider/provider.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -38,6 +40,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    var userProvider = Provider.of<UserProvider>(context);
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.black,
@@ -46,7 +50,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           padding: const EdgeInsets.all(8.0),
           child: Row(
             children: const [
-              Icon(Icons.emoji_events_outlined, size: 30, color: Colors.amberAccent),
+              Icon(
+                Icons.emoji_events_outlined,
+                size: 30,
+                color: Colors.amberAccent,
+              ),
               SizedBox(width: 8),
               Text(
                 "Goalify",
@@ -70,13 +78,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   isScrollControlled: true,
                   backgroundColor: Colors.black,
                   shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(20),
+                    ),
                   ),
                   builder: (context) => const UpgradeFullSheet(),
                 );
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.amberAccent,
                   borderRadius: BorderRadius.circular(20),
@@ -101,7 +114,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [statisticsBlock(), pinnedGoalBlock(), goalListBlock()],
+            children: [
+              statisticsBlock(),
+              pinnedGoalBlock(),
+              goalListBlock(),
+              Text(
+                "Hello, ${userProvider.userName ?? 'User'}",
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+            ],
           ),
         ),
       ),

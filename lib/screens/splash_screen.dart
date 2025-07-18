@@ -1,7 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:goalify/providers/user_provider.dart';
 import 'package:goalify/screens/login_screen.dart';
 import 'package:goalify/screens/mainnavigation_screen.dart';
+import 'package:provider/provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -22,11 +25,41 @@ class _SplashScreenState extends State<SplashScreen> {
         MaterialPageRoute(builder: (context) => const LoginScreen()),
       );
     } else {
+      await saveUserData();
+
+      Provider.of<UserProvider>(context, listen: false).getData();
+
       // Signed in → go to Dashboard
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const MainNavigationScreen()),
       );
+    }
+  }
+
+  Future<void> saveUserData() async {
+    User? user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      var db = FirebaseFirestore.instance;
+
+      Map<String, dynamic> userData = {
+        'uid': user.uid.toString(),
+        'displayName': user.displayName,
+        'email': user.email,
+        'isPremium': false,
+        'displayPicture': user.photoURL,
+        'premiumStartDate': null,
+        'premiumEndDate': null,
+      };
+
+      try {
+        await db
+            .collection('users')
+            .doc(user.uid.toString())
+            .set(userData, SetOptions(merge: true));
+      } catch (e) {
+        print("Error saving user data: $e");
+      }
     }
   }
 

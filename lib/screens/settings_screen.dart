@@ -42,14 +42,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
-  void _onEditPressed() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Edit Profile tapped")),
-    );
-    // TODO: Navigate to Edit Profile screen
-    // Navigator.push(context, MaterialPageRoute(builder: (_) => EditProfileScreen()));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -61,23 +53,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: GestureDetector(
-              onTap: _onEditPressed,
-              child: const Text(
-                "Edit Profile",
-                style: TextStyle(
-                  color: Colors.deepPurple,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 30),
-
           SwitchListTile(
             title: const Text("Night Mode"),
             value: _isNightMode,

@@ -1,9 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:goalify/providers/user_provider.dart';
 import 'package:goalify/screens/login_screen.dart';
 import 'package:goalify/screens/settings_screen.dart';
 import 'package:goalify/screens/upgradeBottomSheet.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:provider/provider.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -13,29 +16,72 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  User? _user;
+  var editProfileFormKey = GlobalKey<FormState>();
+  TextEditingController _displayNameController = TextEditingController();
 
-  @override
-  void initState() {
-    super.initState();
-    _loadUser();
+  var db = FirebaseFirestore.instance;
+
+  void UpdateData() {
+    Map<String, dynamic> data = {'displayName': _displayNameController.text};
+
+    db
+        .collection('users')
+        .doc(Provider.of<UserProvider>(context, listen: false).userId)
+        .update(data);
+
+    Provider.of<UserProvider>(context, listen: false).getData();
+    _displayNameController.clear();
+    Navigator.pop(context);
   }
 
-  void _loadUser() {
-    final user = FirebaseAuth.instance.currentUser;
-    setState(() {
-      _user = user;
-    });
+  Widget editProfileSheet() {
+    return Column(
+      children: [
+        const Text(
+          "Edit Profile",
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        ),
+        SizedBox(height: 20),
+        Form(
+          key: editProfileFormKey,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _displayNameController,
+                decoration: InputDecoration(
+                  icon: Icon(Icons.person),
+                  labelText: "Display Name",
+                  hintText: Provider.of<UserProvider>(
+                    context,
+                    listen: false,
+                  ).userName,
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return "Please enter your display name";
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 20),
+        ElevatedButton(
+          onPressed: () {
+            if (editProfileFormKey.currentState!.validate()) {
+              UpdateData();
+            }
+          },
+          child: const Text("Save Changes"),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final displayName = _user?.displayName ?? 'Guest';
-    final email = _user?.email ?? 'No email';
-
-    print("User: $_user");
-    print("Name: $displayName");
-    print("Email: $email");
+    var userProvider = Provider.of<UserProvider>(context);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -79,18 +125,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Center(
                 child: Column(
                   children: [
-                    const CircleAvatar(
-                      radius: 40,
+                    CircleAvatar(
+                      radius: 50,
                       backgroundColor: Colors.white24,
-                      child: Icon(Icons.person, color: Colors.black, size: 40),
+                      backgroundImage: NetworkImage(userProvider.userPhotoUrl),
                     ),
                     const SizedBox(height: 20),
-                    Text(
-                      displayName,
-                      style: const TextStyle(color: Colors.black, fontSize: 18),
+                    InkWell(
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.black),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          userProvider.userName,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.black,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                      onTap: () {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.white,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(20),
+                            ),
+                          ),
+                          builder: (context) {
+                            return Padding(
+                              padding: MediaQuery.of(context).viewInsets,
+                              child: Container(
+                                height: 250,
+                                padding: EdgeInsets.all(20),
+                                child: editProfileSheet(),
+                              ),
+                            );
+                          },
+                        );
+                      },
                     ),
                     Text(
-                      email,
+                      userProvider.userEmail,
                       style: const TextStyle(color: Colors.black),
                     ),
                     const Text(
@@ -137,7 +219,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     MaterialPageRoute(
                       builder: (context) => const LoginScreen(),
                     ),
-                        (route) => false,
+                    (route) => false,
                   );
                 },
                 child: const Text(
@@ -165,9 +247,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             MaterialPageRoute(builder: (context) => const SettingsScreen()),
           );
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("$title tapped")),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text("$title tapped")));
         }
       },
       child: Padding(

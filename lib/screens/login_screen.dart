@@ -1,6 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:goalify/screens/mainnavigation_screen.dart';
+import 'package:goalify/screens/splash_screen.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -37,6 +39,32 @@ class _LoginScreenState extends State<LoginScreen> {
     return await FirebaseAuth.instance.signInWithCredential(credential);
   }
 
+  Future<void> saveUserData(UserCredential credential) async {
+    final user = credential.user;
+    if (user != null) {
+      var db = FirebaseFirestore.instance;
+
+      Map<String, dynamic> userData = {
+        'uid': user.uid.toString(),
+        'displayName': user.displayName,
+        'email': user.email,
+        'isPremium': false,
+        'displayPicture': user.photoURL,
+        'premiumStartDate': null,
+        'premiumEndDate': null,
+      };
+
+      try {
+        await db
+            .collection('users')
+            .doc(user.uid.toString())
+            .set(userData, SetOptions(merge: true));
+      } catch (e) {
+        print("Error saving user data: $e");
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -66,11 +94,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       try {
                         final credential = await signInWithGoogle();
                         if (credential.user != null) {
+                          // await saveUserData(credential);
+
                           // Successful sign-in
                           Navigator.pushAndRemoveUntil(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => MainNavigationScreen(),
+                              builder: (context) => const SplashScreen(),
                             ),
                             (route) => false,
                           );
