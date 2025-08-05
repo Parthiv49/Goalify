@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:goalify/models/premium_plan.dart';
 import 'package:goalify/services/firebase_service.dart';
 
 /// A provider that manages the state for the currently logged-in user.
@@ -97,9 +98,18 @@ class UserProvider extends ChangeNotifier {
     await _firebaseService.updateUserSettings(settings);
   }
 
+  /// Upgrades the user to premium and instantly updates the UI.
+  Future<void> upgradeToPremium(PremiumPlan plan) async {
+    await _firebaseService.upgradeToPremium(plan);
+    _isPremium = true;
+    notifyListeners();
+  }
+
   /// Triggers the cancellation of the user's premium subscription.
   Future<void> cancelSubscription() async {
     await _firebaseService.cancelPremiumSubscription();
+    _isPremium = false;
+    notifyListeners();
   }
 
   /// Clears all user data and cancels streams on logout.

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:goalify/services/firebase_service.dart';
+import 'package:goalify/providers/goal_provider.dart';
+import 'package:goalify/screens/mock_test_screen.dart';
+import 'package:goalify/services/ai_service.dart';
+import 'package:provider/provider.dart';
 
 class AddGoalScreen extends StatefulWidget {
   const AddGoalScreen({super.key});
@@ -12,48 +15,26 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
   final _formKey = GlobalKey<FormState>();
   final _goalNameController = TextEditingController();
   final _durationController = TextEditingController();
-  String _selectedCategory = 'Work'; // Default category
   bool _isLoading = false;
 
-  final FirebaseService _firebaseService = FirebaseService();
+  final AIService _aiService = AIService();
 
   /// Handles the logic for adding a new goal.
   Future<void> _handleAddNewGoal() async {
-    // Validate the form. If it's not valid, do nothing.
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    // Show a loading indicator and prevent multiple submissions.
     setState(() => _isLoading = true);
 
-    try {
-      // Delegate the database operation to the Firebase service.
-      await _firebaseService.addGoal(
-        goalName: _goalNameController.text,
-        duration: int.parse(_durationController.text),
-        category: _selectedCategory,
-      );
+    await Provider.of<GoalProvider>(context, listen: false).handleGoalCreation(
+      context: context,
+      title: _goalNameController.text,
+      duration: _durationController.text,
+    );
 
-      // If successful, close the screen.
-      if (mounted) {
-        Navigator.pop(context);
-      }
-    } catch (e) {
-      // If an error occurs, show a snackbar and re-enable the form.
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Failed to add goal: ${e.toString()}"),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } finally {
-      // ALWAYS ensure the loading state is turned off.
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+    if (mounted) {
+      setState(() => _isLoading = false);
     }
   }
 
@@ -123,32 +104,6 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
                 },
               ),
               const SizedBox(height: 20),
-
-              // Category Dropdown
-              DropdownButtonFormField<String>(
-                value: _selectedCategory,
-                decoration: const InputDecoration(
-                  labelText: "Category",
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.category_outlined),
-                ),
-                items: ['Work', 'Study', 'Health', 'Personal', 'Others']
-                    .map<DropdownMenuItem<String>>((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      );
-                    })
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _selectedCategory = value;
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 40),
 
               // Show a loading indicator OR the 'Add Goal' button.
               _isLoading

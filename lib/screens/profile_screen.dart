@@ -6,9 +6,14 @@ import 'package:goalify/screens/upgradeBottomSheet.dart';
 import 'package:goalify/services/firebase_service.dart';
 import 'package:provider/provider.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
   // Helper method to handle logout, delegated to the service.
   Future<void> _handleLogout(BuildContext context) async {
     final firebaseService = FirebaseService();
@@ -24,8 +29,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // We only need the provider for the conditional logic in the AppBar.
-    // listen: false is efficient here as the main UI is rebuilt by the Consumer.
-    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    final userProvider = Provider.of<UserProvider>(context);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -43,7 +47,8 @@ class ProfileScreen extends StatelessWidget {
                   isScrollControlled: true,
                   backgroundColor: Colors.black,
                   shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(20))),
                   builder: (context) => const UpgradeFullSheet(),
                 );
               },
@@ -73,16 +78,18 @@ class ProfileScreen extends StatelessWidget {
                     backgroundImage:
                         photoURL != null ? NetworkImage(photoURL) : null,
                     child: photoURL == null
-                        ? const Icon(Icons.person, size: 50, color: Colors.white)
+                        ? const Icon(Icons.person,
+                            size: 50, color: Colors.white)
                         : null,
                   ),
                   const SizedBox(height: 20),
                   Text(provider.userName ?? "Guest User",
-                      style:
-                          const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                      style: const TextStyle(
+                          fontSize: 22, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 5),
                   Text(provider.userEmail ?? "No email",
-                      style: const TextStyle(fontSize: 16, color: Colors.grey)),
+                      style:
+                          const TextStyle(fontSize: 16, color: Colors.grey)),
                   const SizedBox(height: 10),
                   Chip(
                     label: Text(isPremium ? 'Premium Member' : 'Free Member'),
@@ -108,8 +115,8 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.check_circle_outline,
                     onTap: () {
                       // TODO: Implement navigation to Completed Goals screen.
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Navigate to Completed Goals")));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text("Navigate to Completed Goals")));
                     },
                   ),
                   _MenuItem(
@@ -117,8 +124,8 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.support_agent_outlined,
                     onTap: () {
                       // TODO: Implement navigation or action for support.
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Navigate to Customer Support")));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text("Navigate to Customer Support")));
                     },
                   ),
                   _MenuItem(
@@ -126,7 +133,7 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.info_outline,
                     onTap: () {
                       // TODO: Implement 'About' dialog or screen.
-                       ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text("Show About Page")));
                     },
                   ),
@@ -135,7 +142,8 @@ class ProfileScreen extends StatelessWidget {
                   // --- Logout Button ---
                   ElevatedButton.icon(
                     icon: const Icon(Icons.logout, color: Colors.white),
-                    label: const Text("Log Out", style: TextStyle(color: Colors.white)),
+                    label: const Text("Log Out",
+                        style: TextStyle(color: Colors.white)),
                     onPressed: () => _handleLogout(context),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.redAccent,

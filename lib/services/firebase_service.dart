@@ -112,20 +112,24 @@ class FirebaseService {
     required String goalName,
     required int duration,
     required String category,
+    required String roadmap,
+    required String difficulty,
   }) async {
     if (userUid == null) return;
     final startDate = DateTime.now();
     final endDate = startDate.add(Duration(days: duration));
     await _firestore.collection('goals').add({
-      'uid': userUid,
+      'userId': userUid,
       'goalName': goalName,
       'duration': duration,
       'startDate': Timestamp.fromDate(startDate),
       'endDate': Timestamp.fromDate(endDate),
       'category': category,
+      'roadmap': roadmap,
       'currentProgress': 0.0,
       'status': 'active', // Important for stats calculation
       'isPinned': false,
+      'difficulty': difficulty,
     });
   }
 
@@ -133,7 +137,7 @@ class FirebaseService {
     if (userUid == null) return Stream.value([]);
     return _firestore
         .collection('goals')
-        .where('uid', isEqualTo: userUid)
+        .where('userId', isEqualTo: userUid)
         .where('status', isEqualTo: 'active')
         .snapshots()
         .map(
@@ -153,68 +157,104 @@ class FirebaseService {
 
   // --- Statistics and Premium Methods ---
 
-  /// **UPDATED METHOD**: Fetches all user goals and calculates statistics on the client side.
-  /// This replaces the need for a separate `userStatistics` collection.
   Stream<UserStatistics> getUserStatistics() {
     if (userUid == null) {
       return Stream.value(UserStatistics());
     }
 
-    // Listen to the entire 'goals' collection for this user.
     return _firestore
         .collection('goals')
-        .where('uid', isEqualTo: userUid)
+        .where('userId', isEqualTo: userUid)
         .snapshots()
         .map((querySnapshot) {
-          // The '.map' operator transforms the stream of goals...
-          final goals = querySnapshot.docs;
+      final goals = querySnapshot.docs;
+      int totalGoals = goals.length;
+      int activeGoals = 0;
+      int goalsCompleted = 0;
+      int goalsNotCompleted = 0;
+      int totalTasks = 0;
+      int tasksCompleted = 0;
+      Map<String, int> categoryDistribution = {};
+      Set<DateTime> completionDates = {};
 
-          // ...into a stream of calculated UserStatistics objects.
-          int totalGoals = goals.length;
-          int activeGoals = 0;
-          int goalsCompleted = 0;
-          int goalsNotCompleted = 0;
+      for (var doc in goals) {
+        final data = doc.data();
+        final status = data['status'] as String?;
+        final category = data['category'] as String? ?? 'Others';
+        final roadmap = data['roadmap'] as List<dynamic>? ?? [];
 
-          // Loop through each goal document to calculate the stats.
-          for (var doc in goals) {
-            final status = doc.data()['status'] as String?;
-            switch (status) {
-              case 'active':
-                activeGoals++;
-                break;
-              case 'completed':
-                goalsCompleted++;
-                break;
-              default: // Includes 'archived', 'failed', or null status
-                goalsNotCompleted++;
-                break;
+        categoryDistribution[category] =
+            (categoryDistribution[category] ?? 0) + 1;
+
+        if (status == 'completed') {
+          goalsCompleted++;
+        } else if (status == 'active') {
+          activeGoals++;
+        } else {
+          goalsNotCompleted++;
+        }
+
+        for (var week in roadmap) {
+          final tasks = week['tasks'] as List<dynamic>? ?? [];
+          totalTasks += tasks.length;
+          for (var task in tasks) {
+            if (task['isCompleted'] == true) {
+              tasksCompleted++;
+              if (task['completedAt'] != null) {
+                completionDates.add((task['completedAt'] as Timestamp).toDate());
+              }
             }
           }
+        }
+      }
 
-          // NOTE: For a complete app, you would also fetch and count tasks
-          // from the `moduleTasks` sub-collections for each goal here.
+      int currentStreak = 0;
+      if (completionDates.isNotEmpty) {
+        List<DateTime> sortedDates = completionDates.toList()..sort((a, b) => b.compareTo(a));
+        DateTime today = DateTime.now();
+        DateTime currentDate = DateTime(today.year, today.month, today.day);
 
-          return UserStatistics(
-            totalGoals: totalGoals,
-            activeGoals: activeGoals,
-            goalsCompleted: goalsCompleted,
-            goalsNotCompleted: goalsNotCompleted,
-            // Other stats like tasks and streaks would be calculated here too.
-            // For now they will correctly default to 0.
-          );
-        });
+        for (int i = 0; i < sortedDates.length; i++) {
+          DateTime completionDate = DateTime(sortedDates[i].year, sortedDates[i].month, sortedDates[i].day);
+          if (completionDate == currentDate) {
+            currentStreak++;
+            currentDate = currentDate.subtract(const Duration(days: 1));
+          } else {
+            break;
+          }
+        }
+      }
+
+      double consistencyScore = 0;
+      if (completionDates.isNotEmpty) {
+        DateTime thirtyDaysAgo = DateTime.now().subtract(const Duration(days: 30));
+        int daysWithCompletions = completionDates.where((date) => date.isAfter(thirtyDaysAgo)).toSet().length;
+        consistencyScore = daysWithCompletions / 30.0;
+      }
+
+      return UserStatistics(
+        totalGoals: totalGoals,
+        activeGoals: activeGoals,
+        goalsCompleted: goalsCompleted,
+        goalsNotCompleted: goalsNotCompleted,
+        totalTasks: totalTasks,
+        tasksCompleted: tasksCompleted,
+        currentStreak: currentStreak,
+        consistencyScore: consistencyScore,
+      );
+    });
   }
 
   Future<void> upgradeToPremium(PremiumPlan plan) async {
     if (userUid == null) return;
     final startDate = DateTime.now();
     final endDate = startDate.add(Duration(days: plan.durationInDays));
-    await _firestore.collection('users').doc(userUid).update({
+    await _firestore.collection('users').doc(userUid).set({
       'isPremium': true,
       'premiumDuration': plan.durationInDays,
       'premiumStartDate': Timestamp.fromDate(startDate),
       'premiumEndDate': Timestamp.fromDate(endDate),
-    });
+    }, SetOptions(merge: true));
   }
 
   Future<void> cancelPremiumSubscription() async {

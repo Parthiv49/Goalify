@@ -1,7 +1,8 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:goalify/providers/goal_provider.dart';
 import 'package:goalify/providers/user_provider.dart';
 import 'package:goalify/screens/add_goal_screen.dart';
+import 'package:goalify/screens/goal_detail_screen.dart';
 import 'package:goalify/screens/upgradeBottomSheet.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -17,14 +18,56 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    // Fetch initial data
+    Provider.of<GoalProvider>(context, listen: false).fetchGoals();
+    // Check for overdue goals after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<UserProvider>(context, listen: false).fetchActiveGoals();
+      _checkForOverdueGoals();
     });
+  }
+
+  void _checkForOverdueGoals() {
+    final goalProvider = Provider.of<GoalProvider>(context, listen: false);
+    final overdueGoals = goalProvider.goals.where((goal) => goal.endDate.isBefore(DateTime.now()) && goal.progress < 1.0).toList();
+    if (overdueGoals.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('You have ${overdueGoals.length} overdue goal(s).'),
+          action: SnackBarAction(
+            label: 'View',
+            onPressed: () {
+              // Navigate to the first overdue goal
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => GoalDetailScreen(goalId: overdueGoals.first.id),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+  }
+
+  // Helper method to get an icon for a category
+  IconData _getIconForCategory(String category) {
+    switch (category) {
+      case 'Work':
+        return Icons.work;
+      case 'Study':
+        return Icons.school;
+      case 'Health':
+        return Icons.favorite;
+      case 'Personal':
+        return Icons.person;
+      default:
+        return Icons.more_horiz;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Get the provider once at the top of the build method.
     final userProvider = Provider.of<UserProvider>(context);
 
     return Scaffold(
@@ -39,7 +82,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
-          // **CONDITION**: Only show this button if the user is NOT premium.
           if (!userProvider.isPremium)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12.0),
@@ -61,16 +103,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
         ],
       ),
-      body: Consumer<UserProvider>(
-        builder: (context, provider, child) {
+      body: Consumer<GoalProvider>(
+        builder: (context, goalProvider, child) {
           return Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("Welcome back, ${provider.userName ?? 'User'}!", style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                Text("Welcome back, ${userProvider.userName ?? 'User'}!", style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 20),
-                _buildGoalsContent(provider),
+                _buildGoalsContent(goalProvider),
               ],
             ),
           );
@@ -88,11 +130,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildGoalsContent(UserProvider provider) {
-    if (provider.isLoadingGoals) {
+  Widget _buildGoalsContent(GoalProvider provider) {
+    if (provider.isLoading) {
       return const Expanded(child: Center(child: CircularProgressIndicator()));
     }
-    if (provider.activeGoals.isEmpty) {
+    if (provider.goals.isEmpty) {
       return const Expanded(
         child: Center(
           child: Column(
@@ -110,22 +152,52 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     return Expanded(
       child: ListView.builder(
-        itemCount: provider.activeGoals.length,
+        itemCount: provider.goals.length,
         itemBuilder: (context, index) {
-          final goal = provider.activeGoals[index];
-          final isPinned = goal['isPinned'] ?? false;
-          final endDate = (goal['endDate'] as Timestamp).toDate();
-          return Card(
-            elevation: 4,
-            margin: const EdgeInsets.symmetric(vertical: 8),
-            child: ListTile(
-              leading: const Icon(Icons.track_changes, color: Colors.deepPurple),
-              title: Text(goal['goalName'], style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text("Category: ${goal['category']}\nEnds on: ${DateFormat.yMMMd().format(endDate)}"),
-              isThreeLine: true,
-              trailing: IconButton(
-                icon: Icon(isPinned ? Icons.push_pin : Icons.push_pin_outlined, color: isPinned ? Colors.deepPurple : Colors.grey),
-                onPressed: () => provider.toggleGoalPinStatus(goal['id'], isPinned),
+          final goal = provider.goals[index];
+          final goalToDelete = goal;
+          return Dismissible(
+            key: Key(goal.id),
+            direction: DismissDirection.endToStart,
+            onDismissed: (direction) {
+              provider.deleteGoal(goal.id);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text("${goal.title} deleted"),
+                  action: SnackBarAction(
+                    label: "Undo",
+                    onPressed: () {
+                      provider.undoDelete(goalToDelete);
+                    },
+                  ),
+                ),
+              );
+            },
+            background: Container(
+              color: Colors.red,
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: const Icon(Icons.delete, color: Colors.white),
+            ),
+            child: Card(
+              elevation: 4,
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              child: ListTile(
+                leading: Icon(_getIconForCategory(goal.category), color: Colors.deepPurple),
+                title: Text(goal.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text("Duration: ${goal.duration} days"),
+                trailing: IconButton(
+                  icon: Icon(goal.isPinned ? Icons.push_pin : Icons.push_pin_outlined, color: goal.isPinned ? Colors.deepPurple : Colors.grey),
+                  onPressed: () => provider.togglePinStatus(goal.id),
+                ),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => GoalDetailScreen(goalId: goal.id),
+                    ),
+                  );
+                },
               ),
             ),
           );
