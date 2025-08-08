@@ -4,6 +4,7 @@ import 'package:goalify/firebase_options.dart';
 import 'package:goalify/providers/goal_provider.dart';
 import 'package:goalify/providers/user_provider.dart';
 import 'package:goalify/screens/splash_screen.dart';
+import 'package:goalify/services/firebase_msg.dart';
 import 'package:provider/provider.dart';
 
 void main() async {
@@ -11,6 +12,9 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+
+  await FirebaseMsg.initFCM();
   runApp(const MyApp());
 }
 
