@@ -24,8 +24,8 @@ class AIService {
 
     if (response.statusCode == 200) {
       final jsonResponse = jsonDecode(response.body);
-      return jsonResponse['candidates'][0]['content']['parts'][0]['text']
-          .trim();
+      final text = jsonResponse['candidates'][0]['content']['parts'][0]['text'];
+      return text.replaceAll('```json', '').replaceAll('```', '').trim();
     } else {
       throw Exception(
           'Failed to communicate with AI service: ${response.body}');
@@ -108,8 +108,10 @@ class AIService {
   }
 
   Future<List<Map<String, dynamic>>> generateMockTestQuestions(
-      String goalTitle) async {
-    final prompt = """
+      String goalTitle, String category) async {
+    String prompt;
+    if (category.toLowerCase() == 'study') {
+      prompt = """
       Generate 5 multiple choice questions for a mock test on the topic "$goalTitle". The questions should be similar to what would be asked in the actual exam, not questions about the exam itself.
       The output must be a clean, parsable JSON array of objects, where each object represents a question and contains:
       1. A "question" (string).
@@ -118,6 +120,17 @@ class AIService {
 
       Do NOT include any introductory text, explanations, or markdown formatting. Only the raw JSON array.
     """;
+    } else {
+      prompt = """
+      Generate 5 multiple choice questions to assess the user's current knowledge on the topic "$goalTitle".
+      The output must be a clean, parsable JSON array of objects, where each object represents a question and contains:
+      1. A "question" (string).
+      2. An "options" (array of strings).
+      3. An "answer" (integer) representing the index of the correct option.
+
+      Do NOT include any introductory text, explanations, or markdown formatting. Only the raw JSON array.
+    """;
+    }
 
     final String response = await _makeApiCall(prompt);
     final cleanedResponse =
@@ -131,5 +144,129 @@ class AIService {
       print("Raw AI Response: $response");
       return [];
     }
+  }
+
+  Future<Map<String, dynamic>> feasibilityCheck(
+      String goalTitle, String duration, String category) async {
+    final prompt = """
+      Analyze the feasibility of the goal "$goalTitle" to be completed within $duration days.
+      The goal category is "$category".
+
+      Your analysis should result in one of two outcomes:
+      1.  **Feasible**: The goal is achievable within the duration.
+      2.  **Unfeasible**: The goal is unrealistic for the given duration.
+
+      Return a JSON object with two keys:
+      - "status" (string): "feasible" or "unfeasible".
+      - "reason" (string): 
+        - If "feasible", an empty string.
+        - If "unfeasible", an explanation of why the goal is unrealistic and a suggestion to extend the duration.
+
+      Do NOT include any markdown formatting. Only return the raw JSON object.
+    """;
+
+    final String response = await _makeApiCall(prompt);
+    try {
+      return jsonDecode(response);
+    } catch (e) {
+      print("Error decoding feasibility check JSON: $e");
+      // Fallback to a safe default
+      return {"status": "feasible", "reason": ""};
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> generateSubTasks(
+      String goalTitle, String task) async {
+    final prompt = """
+      For the goal "$goalTitle", break down the task "$task" into smaller, manageable sub-tasks. 
+      Generate a variable number of sub-tasks, up to a maximum of 5, depending on the complexity of the task.
+      The output must be a clean, parsable JSON array of objects, where each object represents a sub-task and contains:
+      1. A "task" (string) describing the action.
+      2. An "isCompleted" (boolean) set to false.
+
+      Do NOT include any introductory text, explanations, or markdown formatting. Only the raw JSON array.
+
+      Example:
+      [
+        {"task": "Sub-task 1", "isCompleted": false},
+        {"task": "Sub-task 2", "isCompleted": false}
+      ]
+    """;
+
+    final String response = await _makeApiCall(prompt);
+    final cleanedResponse =
+        response.replaceAll('```json', '').replaceAll('```', '').trim();
+
+    try {
+      final decoded = jsonDecode(cleanedResponse) as List;
+      return List<Map<String, dynamic>>.from(decoded);
+    } catch (e) {
+      print("Error decoding sub-tasks JSON: $e");
+      print("Raw AI Response: $response");
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getResourceRecommendations(
+      String goalTitle, String task) async {
+    final prompt = """
+    As an expert on the topic of "$goalTitle", generate 3-5 relevant search queries for the task "$task".
+    These queries will be used to search on Google and YouTube.
+
+    Your response MUST follow these rules:
+    1.  Create a mix of queries suitable for general web searches and video searches.
+    2.  The queries should be concise and effective for finding tutorials, articles, and videos.
+    3.  The output MUST be a clean, parsable JSON array of objects. Each object must have:
+        a. "title" (string): A descriptive title for the search (e.g., "Find Articles on Time Management").
+        b. "query" (string): The actual search query (e.g., "time management techniques for professionals").
+        c. "type" (string): Either "web" for Google search or "video" for YouTube search.
+
+    Do NOT include any introductory text, explanations, or markdown formatting. Only return the raw JSON array.
+
+    Example:
+    [
+      {"title": "Search for beginner tutorials", "query": "getting started with $task", "type": "web"},
+      {"title": "Find video guides", "query": "$task tutorial for beginners", "type": "video"},
+      {"title": "Explore advanced topics", "query": "advanced ${task.split(' ').last} techniques", "type": "web"}
+    ]
+    """;
+
+    final String response = await _makeApiCall(prompt);
+    final cleanedResponse =
+        response.replaceAll('```json', '').replaceAll('```', '').trim();
+
+    try {
+      final decoded = jsonDecode(cleanedResponse) as List;
+      return List<Map<String, dynamic>>.from(decoded);
+    } catch (e) {
+      print("Error decoding resource recommendations JSON: $e");
+      print("Raw AI Response: $response");
+      return [];
+    }
+  }
+
+
+  Future<String> getMotivationalMessage(Map<String, dynamic> stats) async {
+    final prompt = """
+      Based on the following user statistics, generate a short, personalized motivational message (1-2 sentences).
+      Each time you generate a message, try to make it different from the previous ones.
+      - If the user is doing well (high completion rates, good streak), be encouraging and celebratory.
+      - If the user is struggling (low completion rates, broken streak), be supportive and gently nudge them to get back on track.
+
+      Stats:
+      ${jsonEncode(stats)}
+
+      Only return the motivational message, with no extra commentary.
+    """;
+    return await _makeApiCall(prompt);
+  }
+
+  Future<String> getMotivationalQuote(String goalCategory) async {
+    final prompt = """
+      Generate a short, motivational quote relevant to the goal category "$goalCategory".
+      The quote should be inspiring and encourage the user to keep working on their goal.
+      Only return the quote, with no extra commentary.
+    """;
+    return await _makeApiCall(prompt);
   }
 }

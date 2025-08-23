@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:goalify/models/user_statistics.dart';
 import 'package:goalify/services/firebase_service.dart';
+import 'package:flutter_heatmap_calendar/flutter_heatmap_calendar.dart';
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -49,6 +50,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 _buildChartContainer("Task Completion", _buildBarChart(stats)),
                 const SizedBox(height: 24),
                 _buildChartContainer("Consistency Trend", _buildLineChart(stats)),
+                const SizedBox(height: 24),
+                _buildChartContainer("Skill Tree", _buildSkillTreeChart()),
+                const SizedBox(height: 24),
+                _buildHeatMapContainer(),
               ],
             ),
           );
@@ -269,6 +274,78 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSkillTreeChart() {
+    // Placeholder data for the skill tree
+    final skills = [
+      {'name': 'Planning', 'value': 0.8},
+      {'name': 'Execution', 'value': 0.6},
+      {'name': 'Consistency', 'value': 0.9},
+      {'name': 'Adaptability', 'value': 0.4},
+    ];
+
+    return PieChart(
+      PieChartData(
+        sectionsSpace: 4,
+        centerSpaceRadius: 40,
+        startDegreeOffset: -90,
+        sections: List.generate(skills.length, (index) {
+          final skill = skills[index];
+          return PieChartSectionData(
+            value: (skill['value'] as double) * 100,
+            title: skill['name'] as String,
+            color: Colors.primaries[index % Colors.primaries.length],
+            radius: 50,
+            titleStyle: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+              fontSize: 12,
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildHeatMapContainer() {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text("Activity Heatmap", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 20),
+            StreamBuilder<Map<DateTime, int>>(
+              stream: _firebaseService.getCompletionDates(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(child: Text("Error: ${snapshot.error}"));
+                }
+                if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                  return const Center(child: Text("No activity data yet."));
+                }
+
+                return HeatMapCalendar(
+                  datasets: snapshot.data,
+                  colorMode: ColorMode.opacity,
+                  showColorTip: false,
+                  colorsets: const {
+                    1: Colors.green,
+                  },
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

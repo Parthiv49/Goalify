@@ -19,7 +19,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     // Fetch initial data
-    Provider.of<GoalProvider>(context, listen: false).fetchGoals();
+    Provider.of<GoalProvider>(context, listen: false).fetchGoals(context);
     // Check for overdue goals after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkForOverdueGoals();
@@ -111,6 +111,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text("Welcome back, ${userProvider.userName ?? 'User'}!", style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Consumer<UserProvider>(
+                  builder: (context, userProvider, child) {
+                    if (userProvider.motivationalMessage == null) {
+                      return const SizedBox.shrink();
+                    }
+                    return Text(
+                      userProvider.motivationalMessage!,
+                      style: const TextStyle(fontSize: 16, fontStyle: FontStyle.italic),
+                    );
+                  },
+                ),
                 const SizedBox(height: 20),
                 _buildGoalsContent(goalProvider),
               ],
@@ -160,14 +172,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             key: Key(goal.id),
             direction: DismissDirection.endToStart,
             onDismissed: (direction) {
-              provider.deleteGoal(goal.id);
+              provider.deleteGoal(context, goal.id);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text("${goal.title} deleted"),
                   action: SnackBarAction(
                     label: "Undo",
                     onPressed: () {
-                      provider.undoDelete(goalToDelete);
+                      provider.undoDelete(context, goalToDelete);
                     },
                   ),
                 ),
@@ -188,7 +200,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 subtitle: Text("Duration: ${goal.duration} days"),
                 trailing: IconButton(
                   icon: Icon(goal.isPinned ? Icons.push_pin : Icons.push_pin_outlined, color: goal.isPinned ? Colors.deepPurple : Colors.grey),
-                  onPressed: () => provider.togglePinStatus(goal.id),
+                  onPressed: () => provider.togglePinStatus(context, goal.id),
                 ),
                 onTap: () {
                   Navigator.push(

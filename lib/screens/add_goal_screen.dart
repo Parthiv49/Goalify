@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:goalify/models/goal_template.dart';
 import 'package:goalify/providers/goal_provider.dart';
-import 'package:goalify/screens/mock_test_screen.dart';
+import 'package:goalify/screens/assessment_test_screen.dart';
+import 'package:goalify/screens/goal_templates_screen.dart';
 import 'package:goalify/services/ai_service.dart';
 import 'package:provider/provider.dart';
 
 class AddGoalScreen extends StatefulWidget {
-  const AddGoalScreen({super.key});
+  final GoalTemplate? template;
+
+  const AddGoalScreen({super.key, this.template});
 
   @override
   State<AddGoalScreen> createState() => _AddGoalScreenState();
@@ -13,11 +17,18 @@ class AddGoalScreen extends StatefulWidget {
 
 class _AddGoalScreenState extends State<AddGoalScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _goalNameController = TextEditingController();
-  final _durationController = TextEditingController();
+  late TextEditingController _goalNameController;
+  late TextEditingController _durationController;
   bool _isLoading = false;
 
-  final AIService _aiService = AIService();
+  @override
+  void initState() {
+    super.initState();
+    _goalNameController =
+        TextEditingController(text: widget.template?.title ?? '');
+    _durationController =
+        TextEditingController(text: widget.template?.duration ?? '');
+  }
 
   /// Handles the logic for adding a new goal.
   Future<void> _handleAddNewGoal() async {
@@ -27,6 +38,116 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
 
     setState(() => _isLoading = true);
 
+    // Client-side check for overly broad goals
+    final goalTitle = _goalNameController.text.trim().toLowerCase();
+    const broadGoals = ['learn a new skill', 'learn a language', 'get fit', 'read a book'];
+
+    if (broadGoals.contains(goalTitle)) {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Goal Too Broad'),
+          content: const Text('Please specify a more detailed goal. For example, instead of "learn a language," try "learn Spanish."'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                setState(() => _isLoading = false);
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    final aiService = AIService();
+    final category = await aiService.detectCategory(_goalNameController.text);
+    final feasibility = await aiService.feasibilityCheck(
+      _goalNameController.text,
+      _durationController.text,
+      category,
+    );
+
+    final String status = feasibility['status'] ?? 'feasible';
+    final String reason = feasibility['reason'] ?? '';
+    final String? suggestedDuration = feasibility['suggested_duration'];
+
+    switch (status) {
+      case 'unrealistic':
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Goal Unrealistic'),
+            content: Text('$reason\n\nSuggested duration: $suggestedDuration days.'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  setState(() {
+                    _durationController.text = suggestedDuration!;
+                    _isLoading = false;
+                  });
+                  _proceedWithGoalCreation();
+                },
+                child: const Text('Adjust Duration'),
+              ),
+            ],
+          ),
+        );
+        break;
+      case 'unfeasible':
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Goal Unfeasible'),
+            content: Text(reason),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  setState(() => _isLoading = false);
+                },
+                child: const Text('Go Back'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _proceedWithGoalCreation();
+                },
+                child: const Text('Proceed Anyway'),
+              ),
+            ],
+          ),
+        );
+        break;
+      case 'too_broad':
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Goal Too Broad'),
+            content: Text(reason),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  setState(() => _isLoading = false);
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        break;
+      case 'feasible':
+      default:
+        _proceedWithGoalCreation();
+        break;
+    }
+  }
+
+  Future<void> _proceedWithGoalCreation() async {
     await Provider.of<GoalProvider>(context, listen: false).handleGoalCreation(
       context: context,
       title: _goalNameController.text,
@@ -67,6 +188,20 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 30),
+
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => GoalTemplatesScreen(),
+                    ),
+                  );
+                },
+                child: const Text('Choose from a Template'),
+              ),
+
+              const SizedBox(height: 20),
 
               // Goal Name Field
               TextFormField(

@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:goalify/models/premium_plan.dart';
+import 'package:goalify/models/user_gamification_stats.dart';
 import 'package:goalify/models/user_statistics.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -36,6 +37,7 @@ class FirebaseService {
 
       if (user != null) {
         await saveUserToFirestore(user);
+        await _initializeGamificationStats(user.uid);
         return user;
       }
     } catch (e) {
@@ -57,7 +59,7 @@ class FirebaseService {
     final userDoc = await userDocRef.get();
 
     if (!userDoc.exists) {
-      userDocRef.set({
+      await userDocRef.set({
         'uid': user.uid,
         'email': user.email,
         'displayName': user.displayName,
@@ -67,6 +69,19 @@ class FirebaseService {
         'premiumStartDate': null,
         'premiumEndDate': null,
       });
+    }
+  }
+
+  Future<void> _initializeGamificationStats(String userId) async {
+    final statsDocRef = _firestore.collection('gamification').doc(userId);
+    final statsDoc = await statsDocRef.get();
+
+    if (!statsDoc.exists) {
+      final initialStats = UserGamificationStats(
+        userId: userId,
+        lastActivityDate: DateTime.now(),
+      );
+      await statsDocRef.set(initialStats.toMap());
     }
   }
 
@@ -245,6 +260,35 @@ class FirebaseService {
     });
   }
 
+  Stream<Map<DateTime, int>> getCompletionDates() {
+    if (userUid == null) {
+      return Stream.value({});
+    }
+
+    return _firestore
+        .collection('goals')
+        .where('userId', isEqualTo: userUid)
+        .snapshots()
+        .map((querySnapshot) {
+      final Map<DateTime, int> completionDates = {};
+      for (var doc in querySnapshot.docs) {
+        final data = doc.data();
+        final roadmap = data['roadmap'] as List<dynamic>? ?? [];
+        for (var week in roadmap) {
+          final tasks = week['tasks'] as List<dynamic>? ?? [];
+          for (var task in tasks) {
+            if (task['isCompleted'] == true && task['completedAt'] != null) {
+              final date = (task['completedAt'] as Timestamp).toDate();
+              final day = DateTime(date.year, date.month, date.day);
+              completionDates[day] = (completionDates[day] ?? 0) + 1;
+            }
+          }
+        }
+      }
+      return completionDates;
+    });
+  }
+
   Future<void> upgradeToPremium(PremiumPlan plan) async {
     if (userUid == null) return;
     final startDate = DateTime.now();
@@ -265,5 +309,42 @@ class FirebaseService {
       'premiumStartDate': FieldValue.delete(),
       'premiumEndDate': FieldValue.delete(),
     });
+  }
+
+  // --- Gamification Methods ---
+
+  Stream<UserGamificationStats> getUserGamificationStats() {
+    if (userUid == null) {
+      return Stream.value(UserGamificationStats(
+        userId: '',
+        lastActivityDate: DateTime.now(),
+      ));
+    }
+    return _firestore
+        .collection('gamification')
+        .doc(userUid)
+        .snapshots()
+        .map((snapshot) {
+      if (snapshot.exists) {
+        return UserGamificationStats.fromMap(
+            snapshot.data() as Map<String, dynamic>);
+      } else {
+        // If stats don't exist, create them
+        _initializeGamificationStats(userUid!);
+        return UserGamificationStats(
+          userId: userUid!,
+          lastActivityDate: DateTime.now(),
+        );
+      }
+    });
+  }
+
+  Future<void> updateUserGamificationStats(
+      UserGamificationStats stats) async {
+    if (userUid == null) return;
+    await _firestore
+        .collection('gamification')
+        .doc(userUid)
+        .update(stats.toMap());
   }
 }

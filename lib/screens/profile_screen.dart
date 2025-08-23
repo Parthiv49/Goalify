@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:goalify/providers/gamification_provider.dart';
 import 'package:goalify/providers/user_provider.dart';
 import 'package:goalify/screens/login_screen.dart';
+import 'package:goalify/screens/achievements_screen.dart';
 import 'package:goalify/screens/settings_screen.dart';
 import 'package:goalify/screens/upgradeBottomSheet.dart';
 import 'package:goalify/services/firebase_service.dart';
@@ -66,13 +68,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         builder: (context, provider, child) {
           final photoURL = provider.photoURL;
           final isPremium = provider.isPremium;
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(20.0),
-            child: Center(
-              child: Column(
-                children: [
-                  // --- Profile Header ---
-                  CircleAvatar(
+          return Consumer<GamificationProvider>(
+            builder: (context, gamificationProvider, child) {
+              final stats = gamificationProvider.stats;
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(20.0),
+                child: Center(
+                  child: Column(
+                    children: [
+                      // --- Profile Header ---
+                      CircleAvatar(
                     radius: 50,
                     backgroundColor: Colors.grey.shade300,
                     backgroundImage:
@@ -97,6 +102,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         isPremium ? Colors.amberAccent : Colors.grey[200],
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
+                  const SizedBox(height: 20),
+                  // --- Gamification Stats ---
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _StatItem(
+                        icon: Icons.star,
+                        label: 'Points',
+                        value: stats?.points.toString() ?? '0',
+                      ),
+                      _StatItem(
+                        icon: Icons.whatshot,
+                        label: 'Streak',
+                        value: '${stats?.streak.toString() ?? '0'} days',
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 40),
 
                   // --- Restored Menu Items ---
@@ -108,6 +130,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           context,
                           MaterialPageRoute(
                               builder: (context) => const SettingsScreen()));
+                    },
+                  ),
+                  _MenuItem(
+                    title: "Achievements",
+                    icon: Icons.emoji_events_outlined,
+                    onTap: () {
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => AchievementsScreen()));
                     },
                   ),
                   _MenuItem(
@@ -158,9 +190,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           );
         },
-      ),
-    );
-  }
+      );
+    },
+  ),
+);
+}
 }
 
 /// A reusable widget for creating consistent menu items.
@@ -183,9 +217,41 @@ class _MenuItem extends StatelessWidget {
       child: ListTile(
         leading: Icon(icon, color: Colors.deepPurple),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+        trailing:
+            const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
         onTap: onTap,
       ),
+    );
+  }
+}
+
+class _StatItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _StatItem({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Icon(icon, color: Colors.deepPurple, size: 30),
+        const SizedBox(height: 5),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 14, color: Colors.grey),
+        ),
+      ],
     );
   }
 }

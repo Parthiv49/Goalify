@@ -11,6 +11,8 @@ class Goal {
   final String userId;
   final Timestamp createdAt;
   final int difficulty;
+  final DateTime? lastRoadmapSuggestionDate;
+  double progress;
 
   Goal({
     required this.id,
@@ -23,21 +25,9 @@ class Goal {
     required this.userId,
     required this.createdAt,
     this.difficulty = 3,
+    this.lastRoadmapSuggestionDate,
+    this.progress = 0.0,
   });
-
-  double get progress {
-    if (roadmap.isEmpty) {
-      return 0.0;
-    }
-    int totalTasks = 0;
-    int completedTasks = 0;
-    for (var step in roadmap) {
-      final tasks = step['tasks'] as List<dynamic>;
-      totalTasks += tasks.length;
-      completedTasks += tasks.where((t) => t['isCompleted'] == true).length;
-    }
-    return totalTasks == 0 ? 0.0 : completedTasks / totalTasks;
-  }
 
   factory Goal.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
@@ -82,6 +72,10 @@ class Goal {
       userId: data['userId'] ?? '',
       createdAt: data['createdAt'] ?? Timestamp.now(),
       difficulty: data['difficulty'] ?? 3,
+      lastRoadmapSuggestionDate: data['lastRoadmapSuggestionDate'] != null
+          ? (data['lastRoadmapSuggestionDate'] as Timestamp).toDate()
+          : null,
+      progress: (data['progress'] ?? 0.0).toDouble(),
     );
   }
 
@@ -96,6 +90,10 @@ class Goal {
       'userId': userId,
       'createdAt': createdAt,
       'difficulty': difficulty,
+      'lastRoadmapSuggestionDate': lastRoadmapSuggestionDate != null
+          ? Timestamp.fromDate(lastRoadmapSuggestionDate!)
+          : null,
+      'progress': progress,
     };
   }
 }

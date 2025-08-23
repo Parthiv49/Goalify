@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:goalify/providers/goal_provider.dart';
-import 'package:goalify/screens/dashboard_screen.dart';
+import 'package:goalify/screens/mainnavigation_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:goalify/services/ai_service.dart';// <- Make sure this exists
 
-class MockTestScreen extends StatefulWidget {
+class AssessmentTestScreen extends StatefulWidget {
   final String goalName;
   final int duration;
   final String category;
 
-  const MockTestScreen({
+  const AssessmentTestScreen({
     super.key,
     required this.goalName,
     required this.duration,
@@ -18,10 +18,10 @@ class MockTestScreen extends StatefulWidget {
   });
 
   @override
-  State<MockTestScreen> createState() => _MockTestScreenState();
+  State<AssessmentTestScreen> createState() => _AssessmentTestScreenState();
 }
 
-class _MockTestScreenState extends State<MockTestScreen> {
+class _AssessmentTestScreenState extends State<AssessmentTestScreen> {
   final AIService _aiService = AIService();
   bool _isLoading = true;
   int _correctAnswers = 0;
@@ -44,7 +44,7 @@ class _MockTestScreenState extends State<MockTestScreen> {
 
   Future<void> _fetchQuestions() async {
     try {
-      final questions = await _aiService.generateMockTestQuestions(widget.goalName);
+      final questions = await _aiService.generateMockTestQuestions(widget.goalName, widget.category);
       if (mounted) {
         setState(() {
           _questions = questions;
@@ -105,7 +105,7 @@ class _MockTestScreenState extends State<MockTestScreen> {
         Future.microtask(() {
           Navigator.pushAndRemoveUntil(
             context,
-            MaterialPageRoute(builder: (_) => const DashboardScreen()),
+            MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
             (route) => false,
           );
         });
@@ -127,7 +127,7 @@ class _MockTestScreenState extends State<MockTestScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mock Test'),
+        title: const Text('Assessment Test'),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
       ),
