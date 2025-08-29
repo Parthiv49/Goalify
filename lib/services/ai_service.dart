@@ -61,6 +61,7 @@ class AIService {
       2. A "tasks" (array of objects) for that week, where each task object has:
          a. A "task" (string) describing the action.
          b. An "isCompleted" (boolean) set to false.
+         c. For EACH week, ensure the LAST task is an "Assessment Test" with "isAssessment": true. Users must score at least 60% on this test to pass.
 
       Do NOT combine weeks (e.g., "Week 4-8"). Each week should be a separate object in the array.
       Do NOT include any introductory text, explanations, or markdown formatting. Only the raw JSON array.
@@ -71,14 +72,16 @@ class AIService {
           "title": "Week 1: Foundation",
           "tasks": [
             {"task": "Define project scope", "isCompleted": false},
-            {"task": "Set up development environment", "isCompleted": false}
+            {"task": "Set up development environment", "isCompleted": false},
+            {"task": "Week 1 Assessment Test", "isCompleted": false, "isAssessment": true, "highestAssessmentScore": 0.0, "pointsAwarded": 0}
           ]
         },
         {
           "title": "Week 2: Core Development",
           "tasks": [
             {"task": "Build the authentication module", "isCompleted": false},
-            {"task": "Design the database schema", "isCompleted": false}
+            {"task": "Design the database schema", "isCompleted": false},
+            {"task": "Week 2 Assessment Test", "isCompleted": false, "isAssessment": true, "highestAssessmentScore": 0.0, "pointsAwarded": 0}
           ]
         }
       ]
@@ -108,11 +111,13 @@ class AIService {
   }
 
   Future<List<Map<String, dynamic>>> generateMockTestQuestions(
-      String goalTitle, String category) async {
+      String goalTitle, String category, List<String> relatedTopics) async {
     String prompt;
+    String topicsString = relatedTopics.join(', ');
+
     if (category.toLowerCase() == 'study') {
       prompt = """
-      Generate 5 multiple choice questions for a mock test on the topic "$goalTitle". The questions should be similar to what would be asked in the actual exam, not questions about the exam itself.
+      Generate 5 multiple choice questions for a mock test on the topic "$goalTitle", specifically covering the following related topics: $topicsString. The questions should be similar to what would be asked in the actual exam, not questions about the exam itself.
       The output must be a clean, parsable JSON array of objects, where each object represents a question and contains:
       1. A "question" (string).
       2. An "options" (array of strings).
@@ -122,7 +127,7 @@ class AIService {
     """;
     } else {
       prompt = """
-      Generate 5 multiple choice questions to assess the user's current knowledge on the topic "$goalTitle".
+      Generate 5 multiple choice questions to assess the user's current knowledge on the topic "$goalTitle", specifically covering the following related topics: $topicsString.
       The output must be a clean, parsable JSON array of objects, where each object represents a question and contains:
       1. A "question" (string).
       2. An "options" (array of strings).
@@ -176,9 +181,14 @@ class AIService {
   }
 
   Future<List<Map<String, dynamic>>> generateSubTasks(
-      String goalTitle, String task) async {
+      String goalTitle, String taskTitle) async {
+    // Do not generate sub-tasks for assessment tasks
+    if (taskTitle.toLowerCase().contains('assessment test')) {
+      return [];
+    }
+
     final prompt = """
-      For the goal "$goalTitle", break down the task "$task" into smaller, manageable sub-tasks. 
+      For the goal "$goalTitle", break down the task "$taskTitle" into smaller, manageable sub-tasks. 
       Generate a variable number of sub-tasks, up to a maximum of 5, depending on the complexity of the task.
       The output must be a clean, parsable JSON array of objects, where each object represents a sub-task and contains:
       1. A "task" (string) describing the action.

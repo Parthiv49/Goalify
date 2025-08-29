@@ -15,6 +15,8 @@ class AchievementsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Achievements'),
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
       ),
       body: StreamBuilder<UserStatistics>(
         stream: _firebaseService.getUserStatistics(),

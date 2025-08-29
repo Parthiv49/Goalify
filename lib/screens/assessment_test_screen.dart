@@ -7,14 +7,30 @@ import 'package:goalify/services/ai_service.dart';// <- Make sure this exists
 
 class AssessmentTestScreen extends StatefulWidget {
   final String goalName;
-  final int duration;
+  final int duration; // Only used for initial goal creation
   final String category;
+
+  // Optional parameters for post-task assessment
+  final bool isPostTaskAssessment;
+  final String? goalId;
+  final int? weekIndex;
+  final int? taskIndex;
+  final int? subTaskIndex;
+  final String? subTaskTitle;
+  final List<String> relatedTopics; // New parameter
 
   const AssessmentTestScreen({
     super.key,
     required this.goalName,
-    required this.duration,
     required this.category,
+    this.duration = 0, // Default to 0 if not provided (for post-task)
+    this.isPostTaskAssessment = false,
+    this.goalId,
+    this.weekIndex,
+    this.taskIndex,
+    this.subTaskIndex,
+    this.subTaskTitle,
+    this.relatedTopics = const [], // Default to empty list
   });
 
   @override
@@ -44,7 +60,21 @@ class _AssessmentTestScreenState extends State<AssessmentTestScreen> {
 
   Future<void> _fetchQuestions() async {
     try {
-      final questions = await _aiService.generateMockTestQuestions(widget.goalName, widget.category);
+      List<Map<String, dynamic>> questions;
+      if (widget.isPostTaskAssessment && widget.subTaskTitle != null) {
+        questions = await _aiService.generateMockTestQuestions(
+          widget.subTaskTitle!, // Generate questions based on the sub-task (now parent task)
+          widget.category,
+          widget.relatedTopics, // Pass related topics
+        );
+      } else {
+        questions = await _aiService.generateMockTestQuestions(
+          widget.goalName,
+          widget.category,
+          widget.relatedTopics, // Pass related topics (for initial goal assessment, this will be empty)
+        );
+      }
+
       if (mounted) {
         setState(() {
           _questions = questions;
@@ -57,7 +87,12 @@ class _AssessmentTestScreenState extends State<AssessmentTestScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to load questions: $e')),
         );
-        Navigator.of(context).pop();
+        // If it's a post-task assessment, pop with null to indicate failure
+        if (widget.isPostTaskAssessment) {
+          Navigator.of(context).pop(null);
+        } else {
+          Navigator.of(context).pop();
+        }
       }
     }
   }
@@ -92,33 +127,44 @@ class _AssessmentTestScreenState extends State<AssessmentTestScreen> {
     if (!mounted) return;
     setState(() => _isLoading = true);
 
-    try {
-      await Provider.of<GoalProvider>(context, listen: false).addGoal(
-        title: widget.goalName,
-        duration: widget.duration.toString(),
-        difficulty: _getDifficultyFromScore(),
-        category: widget.category,
-      );
+    final double score = _questions.isEmpty ? 0.0 : _correctAnswers / _questions.length;
 
+    if (widget.isPostTaskAssessment) {
+      // For post-task assessment, return the score
       if (mounted) {
-        setState(() => _isLoading = false);
-        Future.microtask(() {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-            (route) => false,
-          );
-        });
+        Navigator.of(context).pop(score);
       }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Failed to add goal: ${e.toString()}"),
-            backgroundColor: Colors.red,
-          ),
+    } else {
+      // For initial goal creation
+      try {
+        await Provider.of<GoalProvider>(context, listen: false).addGoal(
+          context: context,
+          title: widget.goalName,
+          duration: widget.duration.toString(),
+          difficulty: _getDifficultyFromScore(),
+          category: widget.category,
         );
-        setState(() => _isLoading = false);
+
+        if (mounted) {
+          setState(() => _isLoading = false);
+          Future.microtask(() {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+              (route) => false,
+            );
+          });
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text("Failed to add goal: ${e.toString()}"),
+              backgroundColor: Colors.red,
+            ),
+          );
+          setState(() => _isLoading = false);
+        }
       }
     }
   }
@@ -127,7 +173,7 @@ class _AssessmentTestScreenState extends State<AssessmentTestScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Assessment Test'),
+        title: Text(widget.isPostTaskAssessment ? 'Task Assessment' : 'Goal Assessment'),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
       ),

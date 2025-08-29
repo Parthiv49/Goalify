@@ -1,3 +1,3 @@
 class Config {
-  static const String geminiApiKey = 'AIzaSyB86ZpfVBML-D3UXOK4VhsMjQGF_mlkuXc';
+  static const String geminiApiKey = 'AIzaSyCYCFfKjhzOz3E9hQ1sPntPxLbaKk_PtBg';
 }

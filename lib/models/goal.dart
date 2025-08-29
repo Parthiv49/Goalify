@@ -13,6 +13,8 @@ class Goal {
   final int difficulty;
   final DateTime? lastRoadmapSuggestionDate;
   double progress;
+  final bool isDeleted; // New field for soft deletion
+  final bool isCompletedGoal; // New field to mark goal as completed
 
   Goal({
     required this.id,
@@ -27,6 +29,8 @@ class Goal {
     this.difficulty = 3,
     this.lastRoadmapSuggestionDate,
     this.progress = 0.0,
+    this.isDeleted = false, // Default to false
+    this.isCompletedGoal = false, // Default to false
   });
 
   factory Goal.fromFirestore(DocumentSnapshot doc) {
@@ -43,12 +47,43 @@ class Goal {
         roadmapData = [
           {
             'title': 'Legacy Roadmap',
-            'tasks': lines.map((line) => {'task': line, 'isCompleted': false}).toList()
+            'tasks': lines.map((line) => {
+                  'task': line,
+                  'isCompleted': false,
+                  'wasCompleted': false, // New field for major tasks and subtasks
+                  'isTestCompleted': false, // New field
+                  'highestAssessmentScore': 0.0, // New field
+                  'pointsAwardedForTask': 0, // New field
+                }).toList()
           }
         ];
       } else {
         // Otherwise, assume it's the new structured format.
-        roadmapData = List<Map<String, dynamic>>.from(data['roadmap']);
+        roadmapData = List<Map<String, dynamic>>.from(data['roadmap']).map((week) {
+          final List<Map<String, dynamic>> tasks = List<Map<String, dynamic>>.from(week['tasks'] ?? []);
+          final updatedTasks = tasks.map((task) {
+            // Ensure new fields exist for existing tasks
+            task['isTestCompleted'] = task['isTestCompleted'] ?? false;
+            task['highestAssessmentScore'] = (task['highestAssessmentScore'] ?? 0.0).toDouble();
+            task['pointsAwarded'] = task['pointsAwarded'] ?? 0; // Renamed from pointsAwardedForTask
+            task['isAssessment'] = task['isAssessment'] ?? false;
+            task['wasCompleted'] = task['wasCompleted'] ?? false; // Ensure 'wasCompleted' for major tasks
+
+            // Ensure 'wasCompleted' for subtasks
+            if (task['subTasks'] != null) {
+              final List<Map<String, dynamic>> subTasks = List<Map<String, dynamic>>.from(task['subTasks']);
+              task['subTasks'] = subTasks.map((subTask) {
+                subTask['wasCompleted'] = subTask['wasCompleted'] ?? false;
+                return subTask;
+              }).toList();
+            }
+            return task;
+          }).toList();
+          return {
+            ...week,
+            'tasks': updatedTasks,
+          };
+        }).toList();
       }
     }
 
@@ -58,7 +93,7 @@ class Goal {
     } else {
       final createdAt = (data['createdAt'] as Timestamp? ?? Timestamp.now()).toDate();
       final durationInDays = int.tryParse((data['duration'] ?? '0').replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-      endDate = createdAt.add(Duration(days: durationInDays));
+          endDate = createdAt.add(Duration(days: durationInDays));
     }
 
     return Goal(
@@ -76,6 +111,8 @@ class Goal {
           ? (data['lastRoadmapSuggestionDate'] as Timestamp).toDate()
           : null,
       progress: (data['progress'] ?? 0.0).toDouble(),
+      isDeleted: data['isDeleted'] ?? false, // Read isDeleted from Firestore
+      isCompletedGoal: data['isCompletedGoal'] ?? false, // Read isCompletedGoal
     );
   }
 
@@ -94,6 +131,8 @@ class Goal {
           ? Timestamp.fromDate(lastRoadmapSuggestionDate!)
           : null,
       'progress': progress,
+      'isDeleted': isDeleted, // Write isDeleted to Firestore
+      'isCompletedGoal': isCompletedGoal, // Write isCompletedGoal to Firestore
     };
   }
 }
