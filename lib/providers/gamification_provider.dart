@@ -29,10 +29,12 @@ class GamificationProvider with ChangeNotifier {
 
   Future<void> removePoints(int points) async {
     if (_stats != null) {
+      print('DEBUG: Attempting to remove $points points. Current points: ${_stats!.points}');
       _stats!.points -= points;
       if (_stats!.points < 0) {
         _stats!.points = 0;
       }
+      print('DEBUG: Points after deduction: ${_stats!.points}');
       await _firebaseService.updateUserGamificationStats(_stats!);
     }
   }
@@ -41,16 +43,18 @@ class GamificationProvider with ChangeNotifier {
     if (_stats != null) {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
-      final lastActivity = DateTime(_stats!.lastActivityDate.year,
-          _stats!.lastActivityDate.month, _stats!.lastActivityDate.day);
+      final lastActivityDate = _stats!.lastActivityDate;
+      final lastActivityDay = DateTime(lastActivityDate.year, lastActivityDate.month, lastActivityDate.day);
 
-      if (today.difference(lastActivity).inDays == 1) {
-        _stats!.streak++;
-      } else if (today.difference(lastActivity).inDays > 1) {
-        _stats!.streak = 1;
+      if (today.isAfter(lastActivityDay)) {
+        if (today.difference(lastActivityDay).inDays == 1) {
+          _stats!.streak++;
+        } else {
+          _stats!.streak = 1; // Reset streak if continuity breaks
+        }
+        _stats!.lastActivityDate = now;
+        await _firebaseService.updateUserGamificationStats(_stats!);
       }
-      _stats!.lastActivityDate = now;
-      await _firebaseService.updateUserGamificationStats(_stats!);
     }
   }
 }

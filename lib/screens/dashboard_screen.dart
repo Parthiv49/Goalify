@@ -172,14 +172,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             key: Key(goal.id),
             direction: DismissDirection.endToStart,
             onDismissed: (direction) {
-              provider.deleteGoal(context, goal.id);
+              provider.markGoalAsDeleted(context, goal.id);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text("${goal.title} deleted"),
+                  content: Text("${goal.title} moved to trash"),
                   action: SnackBarAction(
                     label: "Undo",
                     onPressed: () {
-                      provider.undoDelete(context, goalToDelete);
+                      provider.unmarkGoalAsDeleted(context, goalToDelete.id);
                     },
                   ),
                 ),

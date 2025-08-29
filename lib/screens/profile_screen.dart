@@ -5,6 +5,7 @@ import 'package:goalify/screens/login_screen.dart';
 import 'package:goalify/screens/achievements_screen.dart';
 import 'package:goalify/screens/settings_screen.dart';
 import 'package:goalify/screens/upgradeBottomSheet.dart';
+import 'package:goalify/screens/history_screen.dart'; // Import the new HistoryScreen
 import 'package:goalify/services/firebase_service.dart';
 import 'package:provider/provider.dart';
 
@@ -143,12 +144,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     },
                   ),
                   _MenuItem(
-                    title: "Completed Goals",
-                    icon: Icons.check_circle_outline,
+                    title: "History",
+                    icon: Icons.history,
                     onTap: () {
-                      // TODO: Implement navigation to Completed Goals screen.
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text("Navigate to Completed Goals")));
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => const HistoryScreen()));
                     },
                   ),
                   _MenuItem(
