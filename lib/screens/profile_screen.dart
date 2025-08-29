@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:goalify/providers/gamification_provider.dart';
 import 'package:goalify/providers/user_provider.dart';
 import 'package:goalify/screens/login_screen.dart';
+import 'package:goalify/screens/achievements_screen.dart';
 import 'package:goalify/screens/settings_screen.dart';
 import 'package:goalify/screens/upgradeBottomSheet.dart';
 import 'package:goalify/services/firebase_service.dart';
 import 'package:provider/provider.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
   // Helper method to handle logout, delegated to the service.
   Future<void> _handleLogout(BuildContext context) async {
     final firebaseService = FirebaseService();
@@ -24,8 +31,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // We only need the provider for the conditional logic in the AppBar.
-    // listen: false is efficient here as the main UI is rebuilt by the Consumer.
-    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    final userProvider = Provider.of<UserProvider>(context);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -43,7 +49,8 @@ class ProfileScreen extends StatelessWidget {
                   isScrollControlled: true,
                   backgroundColor: Colors.black,
                   shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(20))),
                   builder: (context) => const UpgradeFullSheet(),
                 );
               },
@@ -61,34 +68,56 @@ class ProfileScreen extends StatelessWidget {
         builder: (context, provider, child) {
           final photoURL = provider.photoURL;
           final isPremium = provider.isPremium;
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(20.0),
-            child: Center(
-              child: Column(
-                children: [
-                  // --- Profile Header ---
-                  CircleAvatar(
+          return Consumer<GamificationProvider>(
+            builder: (context, gamificationProvider, child) {
+              final stats = gamificationProvider.stats;
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(20.0),
+                child: Center(
+                  child: Column(
+                    children: [
+                      // --- Profile Header ---
+                      CircleAvatar(
                     radius: 50,
                     backgroundColor: Colors.grey.shade300,
                     backgroundImage:
                         photoURL != null ? NetworkImage(photoURL) : null,
                     child: photoURL == null
-                        ? const Icon(Icons.person, size: 50, color: Colors.white)
+                        ? const Icon(Icons.person,
+                            size: 50, color: Colors.white)
                         : null,
                   ),
                   const SizedBox(height: 20),
                   Text(provider.userName ?? "Guest User",
-                      style:
-                          const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                      style: const TextStyle(
+                          fontSize: 22, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 5),
                   Text(provider.userEmail ?? "No email",
-                      style: const TextStyle(fontSize: 16, color: Colors.grey)),
+                      style:
+                          const TextStyle(fontSize: 16, color: Colors.grey)),
                   const SizedBox(height: 10),
                   Chip(
                     label: Text(isPremium ? 'Premium Member' : 'Free Member'),
                     backgroundColor:
                         isPremium ? Colors.amberAccent : Colors.grey[200],
                     padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  const SizedBox(height: 20),
+                  // --- Gamification Stats ---
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _StatItem(
+                        icon: Icons.star,
+                        label: 'Points',
+                        value: stats?.points.toString() ?? '0',
+                      ),
+                      _StatItem(
+                        icon: Icons.whatshot,
+                        label: 'Streak',
+                        value: '${stats?.streak.toString() ?? '0'} days',
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 40),
 
@@ -104,12 +133,22 @@ class ProfileScreen extends StatelessWidget {
                     },
                   ),
                   _MenuItem(
+                    title: "Achievements",
+                    icon: Icons.emoji_events_outlined,
+                    onTap: () {
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => AchievementsScreen()));
+                    },
+                  ),
+                  _MenuItem(
                     title: "Completed Goals",
                     icon: Icons.check_circle_outline,
                     onTap: () {
                       // TODO: Implement navigation to Completed Goals screen.
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Navigate to Completed Goals")));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text("Navigate to Completed Goals")));
                     },
                   ),
                   _MenuItem(
@@ -117,8 +156,8 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.support_agent_outlined,
                     onTap: () {
                       // TODO: Implement navigation or action for support.
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Navigate to Customer Support")));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text("Navigate to Customer Support")));
                     },
                   ),
                   _MenuItem(
@@ -126,7 +165,7 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.info_outline,
                     onTap: () {
                       // TODO: Implement 'About' dialog or screen.
-                       ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text("Show About Page")));
                     },
                   ),
@@ -135,7 +174,8 @@ class ProfileScreen extends StatelessWidget {
                   // --- Logout Button ---
                   ElevatedButton.icon(
                     icon: const Icon(Icons.logout, color: Colors.white),
-                    label: const Text("Log Out", style: TextStyle(color: Colors.white)),
+                    label: const Text("Log Out",
+                        style: TextStyle(color: Colors.white)),
                     onPressed: () => _handleLogout(context),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.redAccent,
@@ -150,9 +190,11 @@ class ProfileScreen extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
-  }
+      );
+    },
+  ),
+);
+}
 }
 
 /// A reusable widget for creating consistent menu items.
@@ -175,9 +217,41 @@ class _MenuItem extends StatelessWidget {
       child: ListTile(
         leading: Icon(icon, color: Colors.deepPurple),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+        trailing:
+            const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
         onTap: onTap,
       ),
+    );
+  }
+}
+
+class _StatItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _StatItem({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Icon(icon, color: Colors.deepPurple, size: 30),
+        const SizedBox(height: 5),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 14, color: Colors.grey),
+        ),
+      ],
     );
   }
 }

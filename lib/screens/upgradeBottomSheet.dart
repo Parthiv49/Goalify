@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:goalify/models/premium_plan.dart'; // Import the new model
+import 'package:goalify/providers/user_provider.dart';
 import 'package:goalify/services/firebase_service.dart';
+import 'package:provider/provider.dart';
 
 class UpgradeFullSheet extends StatefulWidget {
   const UpgradeFullSheet({super.key});
@@ -36,13 +38,13 @@ class _UpgradeFullSheetState extends State<UpgradeFullSheet> {
       await Future.delayed(const Duration(seconds: 2));
 
       // Delegate the database update to the service.
-      final firebaseService = FirebaseService();
-      await firebaseService.upgradeToPremium(_selectedPlan);
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      await userProvider.upgradeToPremium(_selectedPlan);
 
       if (mounted) {
         Navigator.pop(context); // Close the bottom sheet on success.
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text("Success! You are now a Premium member."),
             backgroundColor: Colors.green,
           ),

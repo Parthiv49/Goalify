@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "121139407357-rcn9b5tbpok63mmjvd2lea848qkp53hp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.arcadewave.goalify",
+            "certificate_hash": "2b9a7288f8dbbdabbb693a39266970157a78baea"
+          }
+        },
+        {
           "client_id": "121139407357-fv47dc22lrgseo883h0rutrjgfku5nna.apps.googleusercontent.com",
           "client_type": 3
         }

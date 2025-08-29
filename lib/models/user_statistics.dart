@@ -21,6 +21,11 @@ class UserStatistics {
   final int currentStreak;
   final int highestStreak;
 
+  // --- Category-specific completed goals ---
+  final int completedStudyGoals;
+  final int completedCareerGoals;
+  final int completedFitnessGoals;
+
   /// Default constructor to create an instance of UserStatistics.
   /// It provides default values for all fields, ensuring no null values.
   UserStatistics({
@@ -37,6 +42,9 @@ class UserStatistics {
     this.consistencyScore = 0.0,
     this.currentStreak = 0,
     this.highestStreak = 0,
+    this.completedStudyGoals = 0,
+    this.completedCareerGoals = 0,
+    this.completedFitnessGoals = 0,
   });
 
   /// A factory constructor that creates a UserStatistics instance
@@ -66,6 +74,9 @@ class UserStatistics {
       consistencyScore: (data['consistencyScore'] ?? 0.0).toDouble(),
       currentStreak: data['currentStreak'] ?? 0,
       highestStreak: data['highestStreak'] ?? 0,
+      completedStudyGoals: data['completedStudyGoals'] ?? 0,
+      completedCareerGoals: data['completedCareerGoals'] ?? 0,
+      completedFitnessGoals: data['completedFitnessGoals'] ?? 0,
     );
   }
 }

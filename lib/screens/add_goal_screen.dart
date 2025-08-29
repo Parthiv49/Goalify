@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:goalify/services/firebase_service.dart';
+import 'package:goalify/models/goal_template.dart';
+import 'package:goalify/providers/goal_provider.dart';
+import 'package:goalify/screens/assessment_test_screen.dart';
+import 'package:goalify/screens/goal_templates_screen.dart';
+import 'package:goalify/services/ai_service.dart';
+import 'package:provider/provider.dart';
 
 class AddGoalScreen extends StatefulWidget {
-  const AddGoalScreen({super.key});
+  final GoalTemplate? template;
+
+  const AddGoalScreen({super.key, this.template});
 
   @override
   State<AddGoalScreen> createState() => _AddGoalScreenState();
@@ -10,50 +17,145 @@ class AddGoalScreen extends StatefulWidget {
 
 class _AddGoalScreenState extends State<AddGoalScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _goalNameController = TextEditingController();
-  final _durationController = TextEditingController();
-  String _selectedCategory = 'Work'; // Default category
+  late TextEditingController _goalNameController;
+  late TextEditingController _durationController;
   bool _isLoading = false;
 
-  final FirebaseService _firebaseService = FirebaseService();
+  @override
+  void initState() {
+    super.initState();
+    _goalNameController =
+        TextEditingController(text: widget.template?.title ?? '');
+    _durationController =
+        TextEditingController(text: widget.template?.duration ?? '');
+  }
 
   /// Handles the logic for adding a new goal.
   Future<void> _handleAddNewGoal() async {
-    // Validate the form. If it's not valid, do nothing.
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    // Show a loading indicator and prevent multiple submissions.
     setState(() => _isLoading = true);
 
-    try {
-      // Delegate the database operation to the Firebase service.
-      await _firebaseService.addGoal(
-        goalName: _goalNameController.text,
-        duration: int.parse(_durationController.text),
-        category: _selectedCategory,
-      );
+    // Client-side check for overly broad goals
+    final goalTitle = _goalNameController.text.trim().toLowerCase();
+    const broadGoals = ['learn a new skill', 'learn a language', 'get fit', 'read a book'];
 
-      // If successful, close the screen.
-      if (mounted) {
-        Navigator.pop(context);
-      }
-    } catch (e) {
-      // If an error occurs, show a snackbar and re-enable the form.
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Failed to add goal: ${e.toString()}"),
-            backgroundColor: Colors.red,
+    if (broadGoals.contains(goalTitle)) {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Goal Too Broad'),
+          content: const Text('Please specify a more detailed goal. For example, instead of "learn a language," try "learn Spanish."'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                setState(() => _isLoading = false);
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    final aiService = AIService();
+    final category = await aiService.detectCategory(_goalNameController.text);
+    final feasibility = await aiService.feasibilityCheck(
+      _goalNameController.text,
+      _durationController.text,
+      category,
+    );
+
+    final String status = feasibility['status'] ?? 'feasible';
+    final String reason = feasibility['reason'] ?? '';
+    final String? suggestedDuration = feasibility['suggested_duration'];
+
+    switch (status) {
+      case 'unrealistic':
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Goal Unrealistic'),
+            content: Text('$reason\n\nSuggested duration: $suggestedDuration days.'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  setState(() {
+                    _durationController.text = suggestedDuration!;
+                    _isLoading = false;
+                  });
+                  _proceedWithGoalCreation();
+                },
+                child: const Text('Adjust Duration'),
+              ),
+            ],
           ),
         );
-      }
-    } finally {
-      // ALWAYS ensure the loading state is turned off.
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+        break;
+      case 'unfeasible':
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Goal Unfeasible'),
+            content: Text(reason),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  setState(() => _isLoading = false);
+                },
+                child: const Text('Go Back'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _proceedWithGoalCreation();
+                },
+                child: const Text('Proceed Anyway'),
+              ),
+            ],
+          ),
+        );
+        break;
+      case 'too_broad':
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Goal Too Broad'),
+            content: Text(reason),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  setState(() => _isLoading = false);
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        break;
+      case 'feasible':
+      default:
+        _proceedWithGoalCreation();
+        break;
+    }
+  }
+
+  Future<void> _proceedWithGoalCreation() async {
+    await Provider.of<GoalProvider>(context, listen: false).handleGoalCreation(
+      context: context,
+      title: _goalNameController.text,
+      duration: _durationController.text,
+    );
+
+    if (mounted) {
+      setState(() => _isLoading = false);
     }
   }
 
@@ -86,6 +188,20 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 30),
+
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => GoalTemplatesScreen(),
+                    ),
+                  );
+                },
+                child: const Text('Choose from a Template'),
+              ),
+
+              const SizedBox(height: 20),
 
               // Goal Name Field
               TextFormField(
@@ -123,32 +239,6 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
                 },
               ),
               const SizedBox(height: 20),
-
-              // Category Dropdown
-              DropdownButtonFormField<String>(
-                value: _selectedCategory,
-                decoration: const InputDecoration(
-                  labelText: "Category",
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.category_outlined),
-                ),
-                items: ['Work', 'Study', 'Health', 'Personal', 'Others']
-                    .map<DropdownMenuItem<String>>((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      );
-                    })
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _selectedCategory = value;
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 40),
 
               // Show a loading indicator OR the 'Add Goal' button.
               _isLoading

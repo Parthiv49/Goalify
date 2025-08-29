@@ -63,6 +63,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '121139407357',
     projectId: 'ai-based-goal-tracker-flutter',
     storageBucket: 'ai-based-goal-tracker-flutter.firebasestorage.app',
+    androidClientId: '121139407357-15mnv4r2cjmpch2rvp1cv8jr53801h1l.apps.googleusercontent.com',
     iosClientId: '121139407357-im9078cuu96svnrej6175i99htd5t0fq.apps.googleusercontent.com',
     iosBundleId: 'com.arcadewave.goalify',
   );
